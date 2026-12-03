@@ -173,7 +173,6 @@ table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-se
  <div class="sheet" id="shOptn" hidden><header>OPTN<button class="btn" type="button" data-close>Fermer</button></header>
   <div class="grid">
    <button class="tile" data-o="const">Constantes</button>
-   <button class="tile" data-o="var">Variables</button>
    <button class="tile" data-o="hist">Historique</button>
    <button class="tile" data-o="copy">Copier</button>
   </div></div>
@@ -388,7 +387,7 @@ function closeAll(){$('veil').hidden=true;document.querySelectorAll('.sheet').fo
 $('veil').addEventListener('click',closeAll);document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
 function drawOptn(){}
 $('shOptn').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
- if(o==='const')openS('shC');else if(o==='var'){varMode='ins';drawVars();openS('shV')}else if(o==='hist'){drawHist();openS('shH')}
+ if(o==='const')openS('shC');else if(o==='hist'){drawHist();openS('shH')}
  else if(o==='copy'){copyNum(curVal());closeAll()}
 });
 $('cList').innerHTML=Object.entries(CONST).map(([k,c])=>`<li><button type="button" data-k="${k}"><span class="sy">${c[0]}</span><span>${c[3]}<br><span class="ds">${c[2]}</span></span><span class="vl">${norm(c[1])}</span></button></li>`).join('');
