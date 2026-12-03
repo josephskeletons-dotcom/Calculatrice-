@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Calculatrice scientifique</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#23272d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d9dce1,#14171b);--body:light-dark(#eceef1,#23272d);--ink:light-dark(#1a1d22,#e9ecef);--soft:light-dark(#5b626b,#9aa3ad);
+--lcd:light-dark(#d4dccb,#1a221d);--lcdink:light-dark(#1b2418,#cfe6c6);--lcdsoft:light-dark(#5d6b57,#7f9b78);
+--kn:light-dark(#ffffff,#3a4048);--kf:light-dark(#dde1e6,#2e333a);--kink:light-dark(#1a1d22,#f1f3f5);
+--acc:#e5533c;--sh:light-dark(#0b8577,#41d3bf);--line:light-dark(#c3c8cf,#3a4048);
+--s:light-dark(#f6c9c0,#6b3a33);--p:light-dark(#c9dcf6,#2f4a6b);--d:light-dark(#f3e3b5,#5e5230);--f:light-dark(#d9cdf2,#4a3e66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit}
+input,select,textarea{-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.app{position:relative;max-width:480px;height:100dvh;margin:0 auto;background:var(--body);display:flex;flex-direction:column;padding:10px 10px max(10px,env(safe-area-inset-bottom));user-select:none}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}.view[hidden]{display:none}
+.lcd{flex:1;min-height:170px;background:var(--lcd);color:var(--lcdink);border-radius:14px;padding:8px 14px 12px;display:flex;flex-direction:column;box-shadow:inset 0 2px 6px rgb(0 0 0/.18);overflow:hidden}
+.stat{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--lcdsoft);min-height:24px}
+.stat .on{color:var(--lcdink);font-weight:700}
+.stat button{font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:7px;padding:1px 6px;min-height:22px;font-size:12px;line-height:1;border-radius:6px;border-width:1px;opacity:.9}#sciBtn{margin-left:auto}
+.pretty{font-family:"STIX Two Text",Georgia,serif;font-size:30px;line-height:1.2;padding:8px 0 2px;overflow-x:auto;white-space:nowrap;min-height:48px;display:flex;align-items:center}
+.lin{font-size:16px;color:var(--lcdsoft);white-space:nowrap;overflow-x:auto;min-height:26px;padding:2px 0}
+.lin span{padding:0 .5px}
+.cur{display:inline-block;width:2px;height:1.1em;background:var(--lcdink);vertical-align:-3px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.cur{animation:none}}
+.res{margin-top:auto;text-align:right;font-family:"STIX Two Text",Georgia,serif;font-size:clamp(34px,11.5vw,50px);line-height:1.15;overflow-x:auto;white-space:nowrap;min-height:52px}
+.res.pre{opacity:.45;font-size:24px}.res.err{font-family:Figtree,system-ui,sans-serif;font-size:22px}
+sup{font-size:.62em;vertical-align:.7em;line-height:0}sub{font-size:.62em;line-height:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.92em}
+.fr>span{padding:0 3px;line-height:1.15}.fr>span+span{border-top:1.5px solid currentColor}
+.rad{display:inline-flex;align-items:stretch}.rad>.rb{border-top:1.5px solid currentColor;padding:0 2px;margin-top:3px}.rad>.ri{font-size:.55em;margin-right:-5px;align-self:flex-start}
+.op{margin:0 4px}
+.xe{display:inline-block;width:.36em;height:.36em;margin:0 .07em;vertical-align:baseline}.xe svg{display:block;width:100%;height:100%;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;fill:none}
+.keys{display:grid;gap:7px;margin-top:10px}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.k{position:relative;font:600 17px Figtree,system-ui,sans-serif;color:var(--kink);background:var(--kf);border:0;border-radius:11px;height:clamp(40px,6.4vh,56px);padding:12px 0 0;box-shadow:0 2px 0 rgb(0 0 0/.18);touch-action:manipulation}
+.g5 .k{background:var(--kn);font-size:23px;height:clamp(46px,7.8vh,68px)}
+.g5 .k.f{background:var(--kf);font-size:26px}.g5 .k[data-a=E],.g5 .k[data-a=Ans]{font-size:20px}
+.k:active{transform:translateY(1px);box-shadow:none;filter:brightness(.92)}
+.k:focus-visible,.btn:focus-visible,.in:focus-visible{outline:2px solid var(--sh);outline-offset:2px}
+.k .sl{position:absolute;top:2px;left:0;right:0;font-size:11px;font-weight:600;color:var(--sh);line-height:1}
+.k.acc,.g5 .k.acc{background:var(--acc);color:#fff}
+.k.shift{color:var(--sh);font-size:15px}.k.sm{font-size:14px}
+body.shon .k.shift{background:var(--sh);color:light-dark(#fff,#062b26)}
+body.shon .k .sl{text-decoration:underline;font-size:12px}
+.sheet{position:absolute;inset:auto 0 0;max-height:80%;background:var(--body);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgb(0 0 0/.3);display:flex;flex-direction:column;z-index:5}
+.sheet[hidden],.veil[hidden]{display:none}
+.sheet header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:18px}
+.sheet header .btn{margin-left:auto}.sheet header .btn+.btn{margin-left:0}
+.sheet ul{list-style:none;margin:0;padding:6px 8px 14px;overflow-y:auto}
+.sheet li>button{width:100%;display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;font:15px Figtree,system-ui,sans-serif;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:10px 8px;min-height:48px}
+.sy{font:italic 20px "STIX Two Text",serif}.ds{color:var(--soft);font-size:13px}
+.vl{font-family:"STIX Two Text",serif;font-size:16px;white-space:nowrap;text-align:right}
+.hist li>button{grid-template-columns:minmax(0,1fr) auto}
+.ex{font-family:"STIX Two Text",serif;font-size:18px;overflow-x:auto;white-space:nowrap}
+.empty{padding:20px;color:var(--soft)}
+.veil{position:absolute;inset:0;background:rgb(0 0 0/.35);z-index:4}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px 16px;overflow-y:auto}
+.tile{min-height:50px;border:0;border-radius:12px;background:var(--kf);color:var(--ink);font:600 16px Figtree,system-ui,sans-serif;text-align:center;padding:8px 12px}
+.tile small{font-weight:500;color:var(--soft);font-size:13px}
+.tile.on{outline:2px solid var(--sh)}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar h2{margin:0;font-size:20px}
+.btn{min-height:44px;border:0;border-radius:11px;background:var(--kf);color:var(--ink);font:600 15px Figtree,system-ui,sans-serif;padding:0 14px;touch-action:manipulation}
+.btn.pri{background:var(--sh);color:light-dark(#fff,#062b26)}
+.scrollv{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:12px;user-select:text}.scrollv>*{flex:none}
+.card{background:var(--kf);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.lab{font-size:13px;color:var(--soft);font-weight:600}
+.row{display:flex;gap:8px;align-items:center}.row>.in{flex:1}
+.in{font:16px Figtree,system-ui,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--kn);color:var(--ink);padding:0 12px;width:100%}
+select.in{padding-right:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;min-height:40px;border:1px solid var(--line);border-radius:20px;background:none;color:var(--ink);font:600 14px Figtree,system-ui,sans-serif;padding:0 14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--body);border-color:var(--ink)}
+.box{background:var(--lcd);color:var(--lcdink);border-radius:14px;padding:12px 14px;font-family:"STIX Two Text",Georgia,serif;font-size:19px;line-height:1.5;overflow-x:auto;box-shadow:inset 0 2px 6px rgb(0 0 0/.15)}
+.box .big{font-size:30px;line-height:1.2;text-align:right;white-space:nowrap;overflow-x:auto}
+.box .mut{color:var(--lcdsoft);font-size:15px;font-family:Figtree,system-ui,sans-serif}
+.box .ln2{padding:4px 0;white-space:nowrap;overflow-x:auto}
+.st{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px dashed color-mix(in srgb,var(--lcdink) 25%,transparent)}
+.st .so{font-weight:600;white-space:nowrap}.st .sn{color:var(--lcdsoft);font:14px Figtree,system-ui,sans-serif}.st .sv{white-space:nowrap;text-align:right}
+.mini{min-height:34px;border:1px solid currentColor;background:none;color:inherit;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;padding:0 10px;margin-left:8px;vertical-align:middle}
+.sys{display:grid;gap:6px;align-items:center;font-family:"STIX Two Text",serif;font-size:18px}
+.sys .in{text-align:center;padding:0 4px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:0 10px;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;padding:0 6px;vertical-align:middle;font-size:.85em;line-height:1.3;text-align:right}
+table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-serif}table.br td,table.br th{padding:5px 4px;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--lcdink) 20%,transparent)}table.br th{color:var(--lcdsoft);font-weight:600}table.br td:first-child,table.br th:first-child{text-align:left}
+.pt{padding-bottom:4px}
+.ptg{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));grid-auto-rows:minmax(0,auto);gap:2px}
+.ptg>*{aspect-ratio:1/1.15}.ptg>.gap{aspect-ratio:auto;height:6px}
+.el{border:0;border-radius:4px;font:700 clamp(9px,2.7vw,15px) Figtree,system-ui,sans-serif;color:var(--ink);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.el small{font-size:.62em;font-weight:500;opacity:.75}
+@media(max-width:520px){.ptg>*{aspect-ratio:1/1.4}.el{flex-direction:column-reverse;gap:1px}.el small{font-size:7px}}
+.el.s{background:var(--s)}.el.p{background:var(--p)}.el.d{background:var(--d)}.el.f{background:var(--f)}
+.el.sel{outline:2.5px solid var(--ink);outline-offset:1px}
+.ph{font-size:7px;line-height:1.1;color:var(--soft);display:flex;align-items:center;justify-content:center;text-align:center}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--body);padding:10px 16px;border-radius:20px;font-weight:600;z-index:9;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="view" id="v-calc">
+  <div class="lcd">
+   <div class="stat"><span id="sSh">S</span><button id="sAng" type="button" aria-label="Basculer degrés / radians">D</button><span id="sFmt"></span><button id="sciBtn" type="button" aria-label="Chiffres significatifs en mode Sci">Sci 4</button></div>
+   <div class="pretty" id="pr"></div>
+   <div class="lin" id="ln"></div>
+   <div class="res" id="rs"></div>
+  </div>
+  <div class="keys g6" id="up"></div>
+  <div class="keys g5" id="lo"></div>
+ </div>
+ <div class="view" id="v-conv" hidden>
+  <div class="bar"><button class="btn" data-go="calc">← Calcul</button><h2>Unités</h2></div>
+  <div class="scrollv">
+   <div class="chips" id="dimChips"></div>
+   <div class="card">
+    <span class="lab">Valeur</span>
+    <div class="row"><input class="in" id="cvVal" autocomplete="off" spellcheck="false" value="1"><button class="btn" id="cvAns">Ans</button></div>
+    <div class="row"><select class="in" id="cvFrom" aria-label="Unité de départ"></select><button class="btn" id="cvSwap" aria-label="Inverser">⇄</button><select class="in" id="cvTo" aria-label="Unité d'arrivée"></select></div>
+    <div id="cvOpt"></div>
+   </div>
+   <div class="box" id="cvOut"></div>
+  </div>
+ </div>
+ <div class="view" id="v-eq" hidden>
+  <div class="bar"><button class="btn" data-go="calc">← Calcul</button><h2>Équations</h2></div>
+  <div class="scrollv">
+   <div class="chips" id="eqChips"></div>
+   <div class="card" id="eqIn"></div>
+   <div class="box" id="eqOut"></div>
+  </div>
+ </div>
+ <div class="view" id="v-chim" hidden>
+  <div class="bar"><button class="btn" data-go="calc">← Calcul</button><h2>Chimie</h2></div>
+  <div class="scrollv">
+   <div class="card">
+    <span class="lab">Masse molaire</span>
+    <input class="in" id="mmIn" autocomplete="off" spellcheck="false" autocapitalize="off" value="">
+   </div>
+   <div class="box" id="mmOut"></div>
+   <div class="card">
+    <span class="lab">Tableau périodique</span>
+    <div class="leg"><span><i style="background:var(--s)"></i>bloc s</span><span><i style="background:var(--p)"></i>bloc p</span><span><i style="background:var(--d)"></i>bloc d</span><span><i style="background:var(--f)"></i>bloc f</span></div>
+    <div class="pt"><div class="ptg" id="ptg"></div></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="veil" id="veil" hidden></div>
+ <div class="sheet" id="shMenu" hidden><header>MENU<button class="btn" type="button" data-close>Fermer</button></header>
+  <div class="grid">
+   <button class="tile" data-go="calc">Calcul</button>
+   <button class="tile" data-go="conv">Unités</button>
+   <button class="tile" data-go="eq">Équations</button>
+   <button class="tile" data-go="chim">Chimie</button>
+  </div></div>
+ <div class="sheet" id="shOptn" hidden><header>OPTN<button class="btn" type="button" data-close>Fermer</button></header>
+  <div class="grid">
+   <button class="tile" data-o="const">Constantes</button>
+   <button class="tile" data-o="var">Variables</button>
+   <button class="tile" data-o="hist">Historique</button>
+   <button class="tile" data-o="copy">Copier</button>
+  </div></div>
+ <div class="sheet" id="shC" hidden><header>Constantes<button class="btn" type="button" data-close>Fermer</button></header><ul id="cList"></ul></div>
+ <div class="sheet" id="shV" hidden><header id="vHead">Variables<button class="btn" type="button" data-close>Fermer</button></header><ul id="vList"></ul></div>
+ <div class="sheet hist" id="shH" hidden><header>Historique<button class="btn" type="button" id="hClr">Effacer</button><button class="btn" type="button" data-close>Fermer</button></header><ul id="hList"></ul></div>
+ <div class="sheet" id="shEl" hidden><header>Élément<button class="btn" type="button" data-close>Fermer</button></header><div style="overflow-y:auto;padding:12px 14px 18px"><div class="box" id="elOut"></div></div></div>
+ <div class="toast" id="toast"></div>
+</div>
+<script>
+{
+'use strict';
+const NA=6.02214076e23;
+const CONST={
+ h:['h',6.62607015e-34,'J·s','Planck'],hb:['ħ',1.054571817e-34,'J·s','Planck réduite'],
+ c:['c',299792458,'m·s⁻¹','Vitesse de la lumière'],NA:['N<sub>A</sub>',NA,'mol⁻¹','Avogadro'],
+ qe:['q<sub>e</sub>',1.602176634e-19,'C','Charge élémentaire (= 1 eV en J)'],me:['m<sub>e</sub>',9.1093837015e-31,'kg','Masse de l\'électron'],
+ mp:['m<sub>p</sub>',1.67262192369e-27,'kg','Masse du proton'],mn:['m<sub>n</sub>',1.67492749804e-27,'kg','Masse du neutron'],
+ u:['u',1.6605390666e-27,'kg','Unité de masse atomique'],uc2:['uc²',931.49410242,'MeV','Énergie de 1 u'],
+ kB:['k<sub>B</sub>',1.380649e-23,'J·K⁻¹','Boltzmann'],R:['R',8.314462618,'J·mol⁻¹·K⁻¹','Constante des gaz'],
+ F:['F',96485.33212,'C·mol⁻¹','Faraday'],e0:['ε<sub>0</sub>',8.8541878128e-12,'F·m⁻¹','Permittivité du vide'],
+ kC:['k',8.9875517923e9,'N·m²·C⁻²','Coulomb, 1/4πε₀'],a0:['a<sub>0</sub>',5.29177210903e-11,'m','Rayon de Bohr'],
+ ER:['E<sub>R</sub>',2.179872361e-18,'J','Rydberg (13,6 eV)'],g:['g',9.80665,'m·s⁻²','Pesanteur'],
+ atm:['atm',101325,'Pa','Atmosphère'],A:['Å',1e-10,'m','Ångström']};
+const VARS=['A','B','C','D','X','Y'];
+const EL_RAW='H,Hydrogène,1.008|He,Hélium,4.0026|Li,Lithium,6.94|Be,Béryllium,9.0122|B,Bore,10.81|C,Carbone,12.011|N,Azote,14.007|O,Oxygène,15.999|F,Fluor,18.998|Ne,Néon,20.180|Na,Sodium,22.990|Mg,Magnésium,24.305|Al,Aluminium,26.982|Si,Silicium,28.085|P,Phosphore,30.974|S,Soufre,32.06|Cl,Chlore,35.45|Ar,Argon,39.948|K,Potassium,39.098|Ca,Calcium,40.078|Sc,Scandium,44.956|Ti,Titane,47.867|V,Vanadium,50.942|Cr,Chrome,51.996|Mn,Manganèse,54.938|Fe,Fer,55.845|Co,Cobalt,58.933|Ni,Nickel,58.693|Cu,Cuivre,63.546|Zn,Zinc,65.38|Ga,Gallium,69.723|Ge,Germanium,72.630|As,Arsenic,74.922|Se,Sélénium,78.971|Br,Brome,79.904|Kr,Krypton,83.798|Rb,Rubidium,85.468|Sr,Strontium,87.62|Y,Yttrium,88.906|Zr,Zirconium,91.224|Nb,Niobium,92.906|Mo,Molybdène,95.95|Tc,Technétium,[98]|Ru,Ruthénium,101.07|Rh,Rhodium,102.91|Pd,Palladium,106.42|Ag,Argent,107.87|Cd,Cadmium,112.41|In,Indium,114.82|Sn,Étain,118.71|Sb,Antimoine,121.76|Te,Tellure,127.60|I,Iode,126.90|Xe,Xénon,131.29|Cs,Césium,132.91|Ba,Baryum,137.33|La,Lanthane,138.91|Ce,Cérium,140.12|Pr,Praséodyme,140.91|Nd,Néodyme,144.24|Pm,Prométhium,[145]|Sm,Samarium,150.36|Eu,Europium,151.96|Gd,Gadolinium,157.25|Tb,Terbium,158.93|Dy,Dysprosium,162.50|Ho,Holmium,164.93|Er,Erbium,167.26|Tm,Thulium,168.93|Yb,Ytterbium,173.05|Lu,Lutécium,174.97|Hf,Hafnium,178.49|Ta,Tantale,180.95|W,Tungstène,183.84|Re,Rhénium,186.21|Os,Osmium,190.23|Ir,Iridium,192.22|Pt,Platine,195.08|Au,Or,196.97|Hg,Mercure,200.59|Tl,Thallium,204.38|Pb,Plomb,207.2|Bi,Bismuth,208.98|Po,Polonium,[209]|At,Astate,[210]|Rn,Radon,[222]|Fr,Francium,[223]|Ra,Radium,[226]|Ac,Actinium,[227]|Th,Thorium,232.04|Pa,Protactinium,231.04|U,Uranium,238.03|Np,Neptunium,[237]|Pu,Plutonium,[244]|Am,Américium,[243]|Cm,Curium,[247]|Bk,Berkélium,[247]|Cf,Californium,[251]|Es,Einsteinium,[252]|Fm,Fermium,[257]|Md,Mendélévium,[258]|No,Nobélium,[259]|Lr,Lawrencium,[266]|Rf,Rutherfordium,[267]|Db,Dubnium,[268]|Sg,Seaborgium,[269]|Bh,Bohrium,[270]|Hs,Hassium,[269]|Mt,Meitnérium,[278]|Ds,Darmstadtium,[281]|Rg,Roentgenium,[282]|Cn,Copernicium,[285]|Nh,Nihonium,[286]|Fl,Flérovium,[289]|Mc,Moscovium,[290]|Lv,Livermorium,[293]|Ts,Tennesse,[294]|Og,Oganesson,[294]';
+const ELS=EL_RAW.split('|').map((s,i)=>{const[sym,nom,m]=s.split(',');const rad=m[0]==='[';return{z:i+1,sym,nom,m:parseFloat(rad?m.slice(1,-1):m),rad}});
+const BYSYM=Object.fromEntries(ELS.map(e=>[e.sym,e]));
+const DIMS={
+ temps:{nom:'Temps',u:{s:['s'],ms:['ms','s',1e-3],us:['µs','s',1e-6],ns:['ns','s',1e-9],min:['min','s',60],h:['h','min',60],j:['jour','h',24],an:['an','j',365]}},
+ energie:{nom:'Énergie',u:{J:['J'],kJ:['kJ','J',1e3],eV:['eV','J',1.602176634e-19],keV:['keV','eV',1e3],MeV:['MeV','keV',1e3],uc2:['u·c²','MeV',931.49410242],cal:['cal','J',4.184],kcal:['kcal','cal',1e3],Jmol:['J/mol','J',1/NA,'÷ N<sub>A</sub>','× N<sub>A</sub>'],kJmol:['kJ/mol','Jmol',1e3],kcalmol:['kcal/mol','kJmol',4.184]}},
+ longueur:{nom:'Longueur',u:{m:['m'],km:['km','m',1e3],cm:['cm','m',1e-2],mm:['mm','m',1e-3],um:['µm','m',1e-6],nm:['nm','m',1e-9],A:['Å','m',1e-10],pm:['pm','m',1e-12]}},
+ masse:{nom:'Masse',u:{kg:['kg'],g:['g','kg',1e-3],mg:['mg','g',1e-3],ug:['µg','mg',1e-3],t:['t','kg',1e3],u:['u','kg',1.6605390666e-27]}},
+ quantite:{nom:'Quantité',u:{mol:['mol'],mmol:['mmol','mol',1e-3],umol:['µmol','mmol',1e-3],part:['particules','mol',1/NA,'÷ N<sub>A</sub>','× N<sub>A</sub>']}},
+ pression:{nom:'Pression',u:{Pa:['Pa'],hPa:['hPa','Pa',100],kPa:['kPa','Pa',1e3],bar:['bar','Pa',1e5],atm:['atm','Pa',101325],mmHg:['mmHg','atm',1/760,'÷ 760','× 760']}},
+ volume:{nom:'Volume',u:{m3:['m³'],L:['L (dm³)','m3',1e-3],mL:['mL (cm³)','L',1e-3],uL:['µL','mL',1e-3]}},
+ conc:{nom:'Concentration',u:{M:['mol/L'],mM:['mmol/L','M',1e-3],molm3:['mol/m³','mM',1]}},
+ temp:{nom:'Température',u:{C:['°C'],K:['K'],F:['°F']}},
+ angle:{nom:'Angle',u:{rad:['rad'],deg:['°','rad',Math.PI/180,'× π/180','× 180/π']}}};
+
+const FN={'sin(':'sin','cos(':'cos','tan(':'tan','asin(':'asin','acos(':'acos','atan(':'atan','ln(':'ln','log(':'log','√(':'sqrt','∛(':'cbrt','abs(':'abs','10^(':'p10','e^(':'exp'};
+const FNAME={sin:'sin',cos:'cos',tan:'tan',asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',ln:'ln',log:'log'};
+const POST=['²','³','⁻¹','!'];
+const NEEDL=['+','×','÷','^','²','³','⁻¹','!'];
+const isNumT=t=>/^[0-9.]$/.test(t);
+const isK=t=>t==='π'||t==='e'||t==='Ans'||t==='x'||t[0]==='#'||t[0]==='$';
+const startsAtom=t=>t!==undefined&&(isNumT(t)||t==='E'||t==='('||isK(t)||!!FN[t]);
+let S={deg:true,sciN:4,ans:0,hist:[],vars:{},view:'calc',dim:'temps',from:'an',to:'min',val:'1',y365:true,eqMode:'q2',eqv:{},mm:'',z:8,q:0};
+try{const o=JSON.parse(localStorage.getItem('calc-fx2')||'{}');for(const k in S)if(k in o&&typeof o[k]===typeof S[k])S[k]=o[k];
+ S.hist=Array.isArray(S.hist)?S.hist.filter(h=>h&&Array.isArray(h.t)&&typeof h.v==='number'&&h.t.every(okTok)).slice(0,40):[];
+ if(!DIMS[S.dim])S.dim='temps';if(!(S.z>=1&&S.z<=118))S.z=8}catch(e){}
+function save(){try{localStorage.setItem('calc-fx2',JSON.stringify(S))}catch(e){}}
+function okTok(t){return typeof t==='string'&&(/^[0-9.E+−×÷^()!πex]$/.test(t)||POST.includes(t)||t==='Ans'||!!FN[t]||(t[0]==='#'&&!!CONST[t.slice(1)])||(t[0]==='$'&&VARS.includes(t.slice(1))))}
+
+function parse(T){let i=0;const pk=()=>T[i];
+ function num(){let s='';while(i<T.length&&isNumT(T[i]))s+=T[i++];let e=null;
+  if(T[i]==='E'){i++;let n='';if(T[i]==='−'){n='-';i++}let d='';while(i<T.length&&/^[0-9]$/.test(T[i]))d+=T[i++];if(!d)throw 0;e=n+d}
+  if((s.match(/\./g)||[]).length>1||s==='.')throw 0;if(s===''&&e===null)throw 0;
+  return{t:'num',s,e,v:parseFloat((s||'1')+'e'+(e||0))}}
+ function atom(){const t=pk();if(t===undefined)throw 0;
+  if(isNumT(t)||t==='E')return num();
+  if(t==='('){i++;const a=expr();if(pk()===')')i++;return{t:'par',a}}
+  if(FN[t]){i++;const a=expr();if(pk()===')')i++;return{t:'fn',f:FN[t],a}}
+  if(isK(t)){i++;return{t:'k',k:t}}
+  throw 0}
+ function post(){let a=atom();while(POST.includes(pk()))a={t:'post',op:T[i++],a};return a}
+ function pow(){const b=post();if(pk()==='^'){i++;return{t:'pow',a:b,b:unary()}}return b}
+ function unary(){if(pk()==='−'){i++;return{t:'neg',a:unary()}}if(pk()==='+'){i++;return unary()}return pow()}
+ function imp(){let a=unary();while(startsAtom(pk()))a={t:'bin',op:'·',a,b:pow()};return a}
+ function term(){let a=imp();while(pk()==='×'||pk()==='÷'){const op=T[i++];a={t:'bin',op,a,b:imp()}}return a}
+ function expr(){let a=term();while(pk()==='+'||pk()==='−'){const op=T[i++];a={t:'bin',op,a,b:term()}}return a}
+ const r=expr();if(i<T.length)throw 0;return r}
+class MathErr extends Error{}
+let curX=0;
+function kval(k){if(k==='π')return Math.PI;if(k==='e')return Math.E;if(k==='Ans')return S.ans;if(k==='x')return curX;if(k[0]==='$')return S.vars[k.slice(1)]||0;return CONST[k.slice(1)][1]}
+function ev(n){let v;switch(n.t){
+ case'num':return n.v;case'k':return kval(n.k);case'par':return ev(n.a);case'neg':return-ev(n.a);
+ case'bin':{const a=ev(n.a),b=ev(n.b);if(n.op==='+')v=a+b;else if(n.op==='−')v=a-b;else if(n.op==='÷'){if(b===0)throw new MathErr();v=a/b}else v=a*b;break}
+ case'pow':v=Math.pow(ev(n.a),ev(n.b));break;
+ case'post':{const a=ev(n.a);if(n.op==='²')v=a*a;else if(n.op==='³')v=a*a*a;else if(n.op==='⁻¹'){if(a===0)throw new MathErr();v=1/a}else{if(a<0||a>170||!Number.isInteger(a))throw new MathErr();v=1;for(let j=2;j<=a;j++)v*=j}break}
+ case'fn':{const a=ev(n.a),deg=S.deg,K=deg?Math.PI/180:1;switch(n.f){
+  case'sin':v=deg&&a%180===0?0:Math.sin(a*K);break;
+  case'cos':v=deg&&(a-90)%180===0?0:Math.cos(a*K);break;
+  case'tan':if(deg&&(a-90)%180===0)throw new MathErr();v=deg&&a%180===0?0:Math.tan(a*K);break;
+  case'asin':v=Math.asin(a)/K;break;case'acos':v=Math.acos(a)/K;break;case'atan':v=Math.atan(a)/K;break;
+  case'ln':v=Math.log(a);break;case'log':v=Math.log10(a);break;case'sqrt':v=Math.sqrt(a);break;case'cbrt':v=Math.cbrt(a);break;
+  case'abs':v=Math.abs(a);break;case'p10':v=Math.pow(10,a);break;case'exp':v=Math.exp(a);break}break}}
+ if(!isFinite(v)||Number.isNaN(v))throw new MathErr();return v}
+const clean=v=>v===0?0:parseFloat(v.toPrecision(15));
+const LEXF=[['asin','asin('],['acos','acos('],['atan','atan('],['sqrt','√('],['cbrt','∛('],['sin','sin('],['cos','cos('],['tan','tan('],['ln','ln('],['log','log('],['abs','abs('],['exp','e^(']];
+const LEXO={'+':'+','-':'−','−':'−','*':'×','×':'×','·':'×','/':'÷','÷':'÷','^':'^','(':'(',')':')','²':'²','³':'³','!':'!'};
+function lex(str){const s=str.replace(/\s+/g,'');const T=[];let i=0;
+ while(i<s.length){const ch=s[i];
+  if(/[0-9.,]/.test(ch)){while(i<s.length&&/[0-9.,]/.test(s[i])){T.push(s[i]===','?'.':s[i]);i++}
+   if((s[i]==='e'||s[i]==='E')&&(/[0-9]/.test(s[i+1]||'')||(/[-−+]/.test(s[i+1]||'')&&/[0-9]/.test(s[i+2]||'')))){T.push('E');i++;if(s[i]==='-'||s[i]==='−'){T.push('−');i++}else if(s[i]==='+')i++}
+   continue}
+  const f=LEXF.find(([n])=>s.startsWith(n,i)&&s[i+n.length]==='(');if(f){T.push(f[1]);i+=f[0].length+1;continue}
+  if(s.startsWith('Ans',i)){T.push('Ans');i+=3;continue}
+  if(s.startsWith('pi',i)||ch==='π'){T.push('π');i+=ch==='π'?1:2;continue}
+  if(ch==='√'){i++;if(s[i]==='('){T.push('√(');i++}else{T.push('√(');while(i<s.length&&/[0-9.,]/.test(s[i])){T.push(s[i]===','?'.':s[i]);i++}T.push(')')}continue}
+  if(ch==='x'){T.push('x');i++;continue}
+  if(ch==='e'){T.push('e');i++;continue}
+  if(VARS.includes(ch)){T.push('$'+ch);i++;continue}
+  if(LEXO[ch]){T.push(LEXO[ch]);i++;continue}
+  throw new Error('Caractère non reconnu : '+ch)}
+ return T}
+function evalText(str){try{return clean(ev(parse(lex(str))))}catch(e){return NaN}}
+
+const st=n=>n.t==='par'?n.a:n;
+const wrap=n=>(n.t==='bin'||n.t==='neg'||n.t==='pow')?`(${P(n)})`:P(n);
+const sx=s=>String(s).replace('-','−');
+function kLab(k){if(k==='Ans'||k==='π')return k;if(k==='e')return'<i>e</i>';if(k==='x')return'<i>x</i>';if(k[0]==='$')return`<i>${k.slice(1)}</i>`;return`<i>${CONST[k.slice(1)][0]}</i>`}
+function P(n){switch(n.t){
+ case'num':{const m=n.s.replace('.',',');if(n.e===null)return m;return(m?m+'<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>':'')+`10<sup>${sx(n.e)}</sup>`}
+ case'k':return kLab(n.k);case'par':return`(${P(n.a)})`;case'neg':return'−'+P(n.a);
+ case'bin':if(n.op==='÷')return`<span class="fr"><span>${P(st(n.a))}</span><span>${P(st(n.b))}</span></span>`;
+  if(n.op==='·')return P(n.a)+'&thinsp;'+P(n.b);return P(n.a)+`<span class="op">${n.op}</span>`+P(n.b);
+ case'pow':return wrap(n.a)+`<sup>${P(st(n.b))}</sup>`;
+ case'post':return n.op==='!'?wrap(n.a)+'!':wrap(n.a)+`<sup>${n.op==='²'?2:n.op==='³'?3:'−1'}</sup>`;
+ case'fn':{const a=st(n.a);if(n.f==='sqrt')return`<span class="rad"><span>√</span><span class="rb">${P(a)}</span></span>`;
+  if(n.f==='cbrt')return`<span class="rad"><span class="ri">3</span><span>√</span><span class="rb">${P(a)}</span></span>`;
+  if(n.f==='p10')return`10<sup>${P(a)}</sup>`;if(n.f==='exp')return`<i>e</i><sup>${P(a)}</sup>`;if(n.f==='abs')return`|${P(a)}|`;
+  return`${FNAME[n.f]}(${P(a)})`}}}
+function linTok(t){if(t==='.')return',';if(t==='E')return'ᴇ';if(t[0]==='#')return CONST[t.slice(1)][0].replace(/<\/?sub>/g,'');if(t[0]==='$')return t.slice(1);
+ if(t==='asin(')return'sin⁻¹(';if(t==='acos(')return'cos⁻¹(';if(t==='atan(')return'tan⁻¹(';return t}
+const cm=s=>s.replace('.',',').replace(/^-/,'−');
+function sci(v,n){const[m,e]=v.toExponential(n-1).split('e');const x=+e;return x===0?cm(m):`${cm(m)}<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>10<sup>${sx(x)}</sup>`}
+function norm(v){if(v===0)return'0';const a=Math.abs(v);if(a>=1e10||a<1e-3)return sci(v,10).replace(/0+(?=<span)/,'').replace(/,(?=<span)/,'');return cm(String(parseFloat(v.toPrecision(10))))}
+function eng(v){if(v===0)return'0';let x=Math.floor(Math.log10(Math.abs(v))/3)*3;let m=parseFloat((v/Math.pow(10,x)).toPrecision(Math.max(S.sciN,3)));if(Math.abs(m)>=1000){x+=3;m=parseFloat((m/1000).toPrecision(Math.max(S.sciN,3)))}return x===0?cm(String(m)):`${cm(String(m))}<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>10<sup>${sx(x)}</sup>`}
+function frac(x,maxD){if(!isFinite(x))return null;const s=Math.sign(x);x=Math.abs(x);if(Number.isInteger(x))return[s*x,1];
+ let h0=0,h1=1,k0=1,k1=0,y=x;for(let j=0;j<40;j++){const a=Math.floor(y),h2=a*h1+h0,k2=a*k1+k0;if(k2>maxD)break;h0=h1;h1=h2;k0=k1;k1=k2;
+  if(Math.abs(h1/k1-x)<=5e-14*x)return h1>1e10?null:[s*h1,k1];const f=y-a;if(f<1e-14)break;y=1/f}return null}
+const fr=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const fracHTML=(n,d,pre)=>`${n<0?'−':''}${fr(Math.abs(n)+(pre||''),d)}`;
+function buildFmts(v){const L=[];const f=Math.abs(v)<1e9?frac(v,1e4):null;
+ if(f&&f[1]>1)L.push(['Fraction',fracHTML(f[0],f[1])]);
+ else if(!f){const p=frac(v/Math.PI,1000);if(p&&Math.abs(p[0])<=1000)L.push(['π',p[1]===1?`${p[0]===1?'':p[0]===-1?'−':p[0]}π`:fracHTML(p[0],p[1],'π')])}
+ L.push(['Décimal',norm(v)],['Sci',sci(v,S.sciN)],['Ing.',eng(v)]);return L}
+function best(v){const f=Math.abs(v)<1e9?frac(v,1e4):null;return f&&f[1]>1?`${fracHTML(f[0],f[1])} ≈ ${norm(v)}`:norm(v)}
+const pv=v=>v<0?`(${norm(v)})`:norm(v);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function numTokens(v){const s=String(clean(v));const out=[];let i=0;if(s[0]==='-'){out.push('(','−');i=1}
+ for(;i<s.length;i++){const ch=s[i];if(ch==='e'){out.push('E');if(s[i+1]==='-'){out.push('−');i++}else if(s[i+1]==='+')i++}else out.push(ch)}
+ if(s[0]==='-')out.push(')');return out}
+const $=id=>document.getElementById(id);
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1400)}
+function copyNum(v){const txt=cm(String(clean(v)));try{navigator.clipboard.writeText(txt).then(()=>toast('Copié : '+txt),()=>toast('Copie refusée'))}catch(e){toast('Copie indisponible')}}
+
+const UP=[
+ ['SHIFT','shift','','','shift'],['MENU','menu','','','sm'],['◀','left'],['▶','right'],['S⇔D','sd','','','sm'],['OPTN','optn','','','sm'],
+ ['√','√(','∛','∛('],['x²','²','x³','³'],['xʸ','^','10ˣ','10^('],['x⁻¹','⁻¹','x!','!'],['log','log(','|x|','abs('],['ln','ln(','eˣ','e^('],
+ ['(','(','',''],[')',')','',''],['sin','sin(','sin⁻¹','asin('],['cos','cos(','cos⁻¹','acos('],['tan','tan(','tan⁻¹','atan('],['RCL','rcl','STO','sto','sm']];
+const LO=[['7','7'],['8','8'],['9','9'],['DEL','del','','','acc'],['AC','ac','','','acc'],
+ ['4','4'],['5','5'],['6','6'],['×','×','','','f'],['÷','÷','','','f'],
+ ['1','1'],['2','2'],['3','3'],['+','+','','','f'],['−','−','','','f'],
+ ['0','0'],[',','.','',''],['×10ˣ','E','π','π','f'],['Ans','Ans','e','e','f'],['=','eq','','','acc']];
+const keyHTML=d=>`<button type="button" class="k ${d[4]||''}" data-a="${d[1]}" data-s="${d[3]||''}">${d[2]?`<span class="sl">${d[2]}</span>`:''}${d[0]}</button>`;
+$('up').innerHTML=UP.map(keyHTML).join('');$('lo').innerHTML=LO.map(keyHTML).join('');
+let tk=[],cur=0,done=false,shift=false,res=null,fmts=[],fi=0,varMode='ins';
+function render(){document.body.classList.toggle('shon',shift);
+ $('sSh').className=shift?'on':'';$('sciBtn').textContent='Sci '+S.sciN;$('sAng').textContent=S.deg?'D':'R';
+ let pre='',rest=[];for(let c=tk.length;c>=0;c--){try{pre=c?P(parse(tk.slice(0,c))):'';rest=tk.slice(c);break}catch(e){}}
+ $('pr').innerHTML='<span>'+pre+(rest.length?`<span style="opacity:.7">${rest.map(linTok).join('')}</span>`:'')+'</span>';
+ let L='';for(let j=0;j<=tk.length;j++){if(j===cur&&!done)L+='<span class="cur"></span>';if(j<tk.length)L+=`<span data-i="${j}">${linTok(tk[j])}</span>`}$('ln').innerHTML=L;
+ const r=$('rs');r.className='res';$('sFmt').textContent='';
+ if(res&&res.err){r.className='res err';r.textContent=res.err}
+ else if(done&&fmts.length){r.innerHTML=fmts[fi][1];$('sFmt').textContent=fmts[fi][0]}
+ else{let h='';if(tk.length){try{h='= '+norm(clean(ev(parse(tk))))}catch(e){}}r.classList.add('pre');r.innerHTML=h}
+ const sc=$('ln').querySelector('.cur');if(sc&&sc.scrollIntoView)sc.scrollIntoView({block:'nearest',inline:'nearest'})}
+function ins(arr){if(done){tk=NEEDL.includes(arr[0])||arr[0]==='−'?['Ans']:[];cur=tk.length;done=false}
+ else if(!tk.length&&NEEDL.includes(arr[0]))tk=['Ans'],cur=1;
+ tk.splice(cur,0,...arr);cur+=arr.length;res=null}
+function equal(){if(!tk.length)return;try{const v=clean(ev(parse(tk)));S.ans=v;fmts=buildFmts(v);fi=0;res=null;done=true;
+  S.hist.unshift({t:tk.slice(),v});S.hist=S.hist.slice(0,40);save()}
+ catch(e){res={err:e instanceof MathErr?'Erreur math':'Erreur de syntaxe'};done=false}}
+function curVal(){if(done)return S.ans;if(tk.length){try{return clean(ev(parse(tk)))}catch(e){}}return S.ans}
+function act(a){
+ if(a==='shift'){shift=!shift;return render()}
+ if(a==='ac'){tk=[];cur=0;done=false;res=null}
+ else if(a==='del'){if(done){done=false;cur=tk.length}else if(cur>0){tk.splice(cur-1,1);cur--}res=null}
+ else if(a==='left'){if(done){done=false;cur=tk.length}else cur=cur>0?cur-1:tk.length;res=null}
+ else if(a==='right'){if(done){done=false;cur=0}else cur=cur<tk.length?cur+1:0;res=null}
+ else if(a==='eq')equal();
+ else if(a==='sd'){if(done&&fmts.length)fi=(fi+1)%fmts.length}
+ else if(a==='menu')return openS('shMenu');
+ else if(a==='optn'){drawOptn();return openS('shOptn')}
+ else if(a==='rcl'||a==='sto'){varMode=a==='sto'?'sto':'ins';drawVars();return openS('shV')}
+ else ins([a]);
+ render()}
+$('v-calc').addEventListener('click',e=>{const b=e.target.closest('.k');if(!b)return;
+ let a=b.dataset.a;if(shift&&b.dataset.s){a=b.dataset.s;shift=false}else if(a!=='shift'&&shift)shift=false;act(a)});
+$('sAng').addEventListener('click',()=>{S.deg=!S.deg;save();if(done&&tk.length)equal();render()});
+$('sciBtn').addEventListener('click',()=>{S.sciN=S.sciN>=10?2:S.sciN+1;save();if(done){const old=fmts[fi]&&fmts[fi][0];fmts=buildFmts(S.ans);fi=Math.max(0,fmts.findIndex(f=>f[0]===old))}render()});
+$('ln').addEventListener('click',e=>{const s=e.target.closest('[data-i]');if(!s)return;done=false;cur=+s.dataset.i+1;render()});
+function toCalc(v){go('calc');ins(numTokens(v));render()}
+
+function openS(id){closeAll();$('veil').hidden=false;$(id).hidden=false}
+function closeAll(){$('veil').hidden=true;document.querySelectorAll('.sheet').forEach(s=>s.hidden=true)}
+$('veil').addEventListener('click',closeAll);document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
+function drawOptn(){}
+$('shOptn').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+ if(o==='const')openS('shC');else if(o==='var'){varMode='ins';drawVars();openS('shV')}else if(o==='hist'){drawHist();openS('shH')}
+ else if(o==='copy'){copyNum(curVal());closeAll()}
+});
+$('cList').innerHTML=Object.entries(CONST).map(([k,c])=>`<li><button type="button" data-k="${k}"><span class="sy">${c[0]}</span><span>${c[3]}<br><span class="ds">${c[2]}</span></span><span class="vl">${norm(c[1])}</span></button></li>`).join('');
+$('cList').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ins(['#'+b.dataset.k]);closeAll();render()});
+function drawVars(){$('vHead').firstChild.textContent=varMode==='sto'?'STO — ranger '+cm(String(curVal()))+' dans…':'RCL — insérer une variable';
+ $('vList').innerHTML=VARS.map(v=>`<li><button type="button" data-v="${v}"><span class="sy">${v}</span><span class="ds">${varMode==='sto'?'Toucher pour ranger ici':'Toucher pour insérer'}</span><span class="vl">${norm(S.vars[v]||0)}</span></button></li>`).join('')}
+$('vList').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;
+ if(varMode==='sto'){const x=curVal();S.vars[v]=x;save();toast(cm(String(x))+' → '+v);closeAll()}else{ins(['$'+v]);closeAll();render()}});
+function drawHist(){$('hList').innerHTML=S.hist.length?S.hist.map((h,j)=>{let ex;try{ex=P(parse(h.t))}catch(e){ex=h.t.map(linTok).join('')}return`<li><button type="button" data-h="${j}"><span class="ex">${ex}</span><span class="vl">= ${norm(h.v)}</span></button></li>`}).join(''):'<li class="empty">Aucun calcul pour l\'instant.</li>'}
+$('hList').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=S.hist[+b.dataset.h];tk=h.t.slice();cur=tk.length;done=false;res=null;closeAll();render()});
+$('hClr').addEventListener('click',()=>{S.hist=[];save();drawHist()});
+
+function go(v){closeAll();S.view=v;save();for(const id of['calc','conv','eq','chim'])$('v-'+id).hidden=id!==v;
+ if(v==='conv')drawConv();if(v==='eq')drawEq();if(v==='chim'){drawMM();drawEl()}}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+const ulab=(d,u)=>DIMS[d].u[u][0];
+const fct=(d,u)=>d==='temps'&&u==='an'?(S.y365?365:365.25):DIMS[d].u[u][2];
+function fmtF(f){const e=Math.log10(f);if(Number.isInteger(Math.round(e*1e9)/1e9)&&Math.abs(Math.round(e))>=3)return`10<sup>${sx(Math.round(e))}</sup>`;return norm(f)}
+function pathUp(d,u){const a=[];let x=u;while(x){a.push(x);x=DIMS[d].u[x][1]}return a}
+function convSteps(d,from,to,v){const steps=[];let x=v;
+ if(d==='temp'){const T=(op,fn,note,unit)=>{x=fn(x);steps.push([op,note,x,unit])};
+  const toC=()=>{if(from==='K')T('− 273,15',y=>y-273.15,'T(°C) = T(K) − 273,15','°C');if(from==='F'){T('− 32',y=>y-32,'on retire 32','');T('× 5/9',y=>y*5/9,'T(°C) = (T(°F) − 32) × 5/9','°C')}};
+  const fromC=()=>{if(to==='K')T('+ 273,15',y=>y+273.15,'T(K) = T(°C) + 273,15','K');if(to==='F'){T('× 9/5',y=>y*9/5,'','');T('+ 32',y=>y+32,'T(°F) = T(°C) × 9/5 + 32','°F')}};
+  if(from!==to){toC();fromC()}return{steps,x,total:null}}
+ const A=pathUp(d,from),B=pathUp(d,to);const lca=A.find(u=>B.includes(u));let total=1;
+ for(const u of A){if(u===lca)break;const U=DIMS[d].u[u],f=fct(d,u);x*=f;total*=f;steps.push([U[3]||'× '+fmtF(f),`1 ${U[0]} = ${norm(f)} ${ulab(d,U[1])}`,x,ulab(d,U[1])])}
+ const down=B.slice(0,B.indexOf(lca)).reverse();
+ for(const u of down){const U=DIMS[d].u[u],f=fct(d,u);x/=f;total/=f;steps.push([U[4]||'÷ '+fmtF(f),`1 ${U[0]} = ${norm(f)} ${ulab(d,U[1])}`,x,U[0]])}
+ return{steps,x,total}}
+function drawConv(){const D=DIMS[S.dim];
+ $('dimChips').innerHTML=Object.entries(DIMS).map(([k,o])=>`<button class="chip" type="button" data-d="${k}" aria-pressed="${k===S.dim}">${o.nom}</button>`).join('');
+ const opts=Object.entries(D.u).map(([k,u])=>`<option value="${k}">${u[0]}</option>`).join('');
+ if(!D.u[S.from])S.from=Object.keys(D.u)[0];if(!D.u[S.to])S.to=Object.keys(D.u)[1];
+ $('cvFrom').innerHTML=opts;$('cvTo').innerHTML=opts;$('cvFrom').value=S.from;$('cvTo').value=S.to;
+ if(document.activeElement!==$('cvVal'))$('cvVal').value=S.val;
+ $('cvOpt').innerHTML=S.dim==='temps'?`<div class="row"><span class="lab">1 an =</span><button class="chip" type="button" data-y="1" aria-pressed="${S.y365}">365 jours</button><button class="chip" type="button" data-y="0" aria-pressed="${!S.y365}">365,25 jours</button></div>`:'';
+ calcConv()}
+let convRes=null;
+function calcConv(){const v=evalText(S.val),o=$('cvOut');convRes=null;
+ if(!isFinite(v)){o.innerHTML='';return}
+ const{steps,x,total}=convSteps(S.dim,S.from,S.to,v);convRes=x;const lf=ulab(S.dim,S.from),lt=ulab(S.dim,S.to);
+ let h=`<div class="ln2">${norm(v)} ${lf}</div>`;
+ h+=steps.length?steps.map(s=>`<div class="st"><span class="so">${s[0]}</span><span class="sn">${s[1]}</span><span class="sv">= ${norm(s[2])} ${s[3]}</span></div>`).join(''):'<div class="mut">Même unité : rien à convertir.</div>';
+ if(total!==null&&steps.length>1)h+=`<div class="ln2 mut">Facteur total : × ${norm(total)}</div>`;
+ h+=`<div class="big">${norm(x)} ${lt}</div><div class="ln2 mut" style="text-align:right">= ${sci(x,S.sciN)} ${lt}<button class="mini" type="button" data-tc>→ Calc</button><button class="mini" type="button" data-cp>Copier</button></div>`;
+ o.innerHTML=h}
+$('dimChips').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.dim=b.dataset.d;const k=Object.keys(DIMS[S.dim].u);S.from=k[0];S.to=k[1];save();drawConv()});
+$('cvVal').addEventListener('input',e=>{S.val=e.target.value;save();calcConv()});
+$('cvFrom').addEventListener('change',e=>{S.from=e.target.value;save();calcConv()});
+$('cvTo').addEventListener('change',e=>{S.to=e.target.value;save();calcConv()});
+$('cvSwap').addEventListener('click',()=>{[S.from,S.to]=[S.to,S.from];save();drawConv()});
+$('cvAns').addEventListener('click',()=>{S.val='Ans';save();drawConv()});
+$('cvOpt').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(!b)return;S.y365=b.dataset.y==='1';save();drawConv()});
+$('cvOut').addEventListener('click',e=>{if(convRes===null)return;if(e.target.closest('[data-tc]'))toCalc(convRes);if(e.target.closest('[data-cp]'))copyNum(convRes)});
+
+const EQM={q2:'2ᵉ degré',s2:'Système 2×2',s3:'Système 3×3',fx:'f(x) = 0'};
+let eqVals=[];
+const fld=(id,ph,w)=>`<input class="in" data-f="${id}" value="${esc(S.eqv[id]??ph)}" autocomplete="off" spellcheck="false" inputmode="text"${w?` style="width:${w}"`:''}>`;
+function drawEq(){$('eqChips').innerHTML=Object.entries(EQM).map(([k,n])=>`<button class="chip" type="button" data-m="${k}" aria-pressed="${k===S.eqMode}">${n}</button>`).join('');
+ const m=S.eqMode;let h='';
+ if(m==='q2')h=`<span class="lab"><i>a</i>x² + <i>b</i>x + <i>c</i> = 0</span><div class="sys" style="grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr)"><i>a</i>${fld('a','')}<i>b</i>${fld('b','')}<i>c</i>${fld('c','')}</div>`;
+ else if(m==='s2')h=`<span class="lab"><i>a</i>x + <i>b</i>y = <i>c</i></span><div class="sys" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr)">${[1,2].map(r=>`${fld('a'+r,'')}<span><i>x</i> +</span>${fld('b'+r,'')}<span><i>y</i> =</span>${fld('c'+r,'')}`).join('')}</div>`;
+ else if(m==='s3')h=`<span class="lab"><i>a</i>x + <i>b</i>y + <i>c</i>z = <i>d</i></span><div class="sys" style="grid-template-columns:repeat(3,minmax(0,1fr) auto) minmax(0,1fr)">${[1,2,3].map(r=>`${fld('a'+r,'')}<span><i>x</i>+</span>${fld('b'+r,'')}<span><i>y</i>+</span>${fld('c'+r,'')}<span><i>z</i>=</span>${fld('d'+r,'')}`).join('')}</div>`;
+ else h=`<span class="lab">Équation en <i>x</i></span>${fld('eq','')}<div class="row"><span class="lab">Chercher entre</span>${fld('lo','')}<span class="lab">et</span>${fld('hi','')}</div>`;
+ $('eqIn').innerHTML=h;solve()}
+const gv=id=>{const el=$('eqIn').querySelector(`[data-f="${id}"]`);return el?el.value:''};
+const ev2=id=>evalText(gv(id));
+const xb=(i,v)=>{eqVals[i]=v;return`<button class="mini" type="button" data-x="${i}">→ Calc</button>`};
+function solve(){const m=S.eqMode,o=$('eqOut');eqVals=[];let L=[];
+ try{
+ if(m==='q2'){const a=ev2('a'),b=ev2('b'),c=ev2('c');if(![a,b,c].every(isFinite))throw'';
+  const co=v=>v===1?'':v===-1?'−':norm(v),ca=v=>v===1?'':norm(v);L.push(`${co(a)}<i>x</i><sup>2</sup>${b?` ${b<0?'−':'+'} ${ca(Math.abs(b))}<i>x</i>`:''}${c?` ${c<0?'−':'+'} ${norm(Math.abs(c))}`:''} = 0`);
+  if(a===0){if(b===0)throw'a = b = 0 : ce n\'est pas une équation en x.';const x=-c/b;L.push('<span class="mut">a = 0 : équation du 1ᵉʳ degré</span>',`<i>x</i> = ${fr('−<i>c</i>','<i>b</i>')} = ${fr(norm(-c),norm(b))} = <b>${best(x)}</b> ${xb(0,x)}`)}
+  else{let D=b*b-4*a*c;if(Math.abs(D)<1e-12*(b*b+Math.abs(4*a*c)))D=0;
+   L.push(`Δ = <i>b</i><sup>2</sup> − 4<i>ac</i>`,`Δ = ${pv(b)}<sup>2</sup> − 4 · ${pv(a)} · ${pv(c)} = <b>${norm(D)}</b>`);
+   if(D>0){const q=Math.sqrt(D),x1=(-b-q)/(2*a),x2=(-b+q)/(2*a);
+    L.push('<span class="mut">Δ > 0 : deux solutions réelles</span>',`<i>x</i> = ${fr('−<i>b</i> ± √Δ','2<i>a</i>')}  avec  √Δ = ${norm(q)}`,
+     `<i>x</i><sub>1</sub> = ${fr(`${norm(-b)} − ${norm(q)}`,norm(2*a))} = <b>${best(x1)}</b> ${xb(0,x1)}`,
+     `<i>x</i><sub>2</sub> = ${fr(`${norm(-b)} + ${norm(q)}`,norm(2*a))} = <b>${best(x2)}</b> ${xb(1,x2)}`)}
+   else if(D===0){const x=-b/(2*a);L.push('<span class="mut">Δ = 0 : une solution double</span>',`<i>x</i> = ${fr('−<i>b</i>','2<i>a</i>')} = ${fr(norm(-b),norm(2*a))} = <b>${best(x)}</b> ${xb(0,x)}`)}
+   else{const re=-b/(2*a),im=Math.sqrt(-D)/(2*Math.abs(a));L.push('<span class="mut">Δ < 0 : pas de solution réelle</span>',`Solutions complexes : <i>x</i> = ${fr('−<i>b</i> ± <i>i</i>√(−Δ)','2<i>a</i>')} = <b>${norm(re)} ± ${norm(im)} <i>i</i></b>`)}}}
+ else if(m==='s2'){const[a1,b1,c1,a2,b2,c2]=['a1','b1','c1','a2','b2','c2'].map(ev2);if(![a1,b1,c1,a2,b2,c2].every(isFinite))throw'';
+  const D=a1*b2-a2*b1,Dx=c1*b2-c2*b1,Dy=a1*c2-a2*c1;
+  L.push(`<span class="mut">Méthode de Cramer</span>`,`D = <i>a</i><sub>1</sub><i>b</i><sub>2</sub> − <i>a</i><sub>2</sub><i>b</i><sub>1</sub> = ${pv(a1)}·${pv(b2)} − ${pv(a2)}·${pv(b1)} = <b>${norm(D)}</b>`);
+  if(D===0)throw'D = 0 : pas de solution unique (système impossible ou indéterminé).';
+  L.push(`D<sub><i>x</i></sub> = <i>c</i><sub>1</sub><i>b</i><sub>2</sub> − <i>c</i><sub>2</sub><i>b</i><sub>1</sub> = ${pv(c1)}·${pv(b2)} − ${pv(c2)}·${pv(b1)} = ${norm(Dx)}`,
+   `D<sub><i>y</i></sub> = <i>a</i><sub>1</sub><i>c</i><sub>2</sub> − <i>a</i><sub>2</sub><i>c</i><sub>1</sub> = ${pv(a1)}·${pv(c2)} − ${pv(a2)}·${pv(c1)} = ${norm(Dy)}`,
+   `<i>x</i> = ${fr('D<sub><i>x</i></sub>','D')} = ${fr(norm(Dx),norm(D))} = <b>${best(Dx/D)}</b> ${xb(0,Dx/D)}`,`<i>y</i> = ${fr('D<sub><i>y</i></sub>','D')} = ${fr(norm(Dy),norm(D))} = <b>${best(Dy/D)}</b> ${xb(1,Dy/D)}`)}
+ else if(m==='s3'){const M=[1,2,3].map(r=>['a','b','c','d'].map(k=>ev2(k+r)));if(!M.flat().every(isFinite))throw'';
+  const det=m3=>m3[0][0]*(m3[1][1]*m3[2][2]-m3[1][2]*m3[2][1])-m3[0][1]*(m3[1][0]*m3[2][2]-m3[1][2]*m3[2][0])+m3[0][2]*(m3[1][0]*m3[2][1]-m3[1][1]*m3[2][0]);
+  const A=M.map(r=>r.slice(0,3)),rep=c=>A.map((r,i)=>r.map((v,j)=>j===c?M[i][3]:v));
+  const mat=m3=>`<span class="mat">${m3.flat().map(v=>`<span>${norm(v)}</span>`).join('')}</span>`;
+  const D=det(A);L.push('<span class="mut">Méthode de Cramer</span>',`D = ${mat(A)} = <b>${norm(D)}</b>`);
+  if(Math.abs(D)<1e-14)throw'D = 0 : pas de solution unique (système impossible ou indéterminé).';
+  ['x','y','z'].forEach((n,c)=>{const Dn=det(rep(c));L.push(`D<sub><i>${n}</i></sub> = ${mat(rep(c))} = ${norm(Dn)}  →  <i>${n}</i> = ${fr(norm(Dn),norm(D))} = <b>${best(Dn/D)}</b> ${xb(c,Dn/D)}`)})}
+ else{const s=gv('eq');if(!s.trim())throw'Écris une équation en x.';const parts=s.split('=');if(parts.length>2)throw'Un seul signe = .';
+  const TL=parse(lex(parts[0])),TR=parse(lex(parts[1]??'0'));let lo=ev2('lo'),hi=ev2('hi');if(!isFinite(lo)||!isFinite(hi)||lo===hi)throw'Donne un intervalle valide.';if(lo>hi)[lo,hi]=[hi,lo];
+  const F=x=>{curX=x;try{return ev(TL)-ev(TR)}catch(e){return NaN}};
+  L.push(`${P(TL)} = ${P(TR)}`,`<span class="mut">On cherche les zéros de f(x) = gauche − droite sur [${norm(lo)} ; ${norm(hi)}]</span>`);
+  const pts=new Set();for(let i=0;i<=2000;i++)pts.add(lo+(hi-lo)*i/2000);
+  const mx=Math.max(Math.abs(lo),Math.abs(hi));for(let k=-15;k<=Math.log10(mx||1);k+=0.02)for(const sg of[1,-1]){const p=sg*Math.pow(10,k);if(p>lo&&p<hi)pts.add(p)}
+  const xs=[...pts].sort((a,b)=>a-b),fs=xs.map(F),roots=[];
+  const accept=(r,s0)=>{const f=F(r);return isFinite(f)&&(f===0||Math.abs(f)<=1e-6*s0)};
+  const add=(r,s0)=>{if(!roots.some(q=>Math.abs(q-r)<=1e-9*Math.max(Math.abs(q),1e-300))&&accept(r,s0))roots.push(r)};
+  for(let i=0;i<xs.length&&roots.length<10;i++){if(fs[i]===0){add(xs[i],1);continue}
+   if(i&&isFinite(fs[i])&&isFinite(fs[i-1])&&Math.sign(fs[i])!==Math.sign(fs[i-1])&&fs[i-1]!==0){let a=xs[i-1],b=xs[i],fa=fs[i-1];const s0=Math.max(Math.abs(fs[i-1]),Math.abs(fs[i]));
+    for(let j=0;j<200;j++){const c=(a+b)/2;if(c===a||c===b)break;const fc=F(c);if(fc===0){a=b=c;break}if(Math.sign(fc)===Math.sign(fa)){a=c;fa=fc}else b=c}add((a+b)/2,s0)}}
+  if(!roots.length)L.push('<b>Aucune solution trouvée</b> sur cet intervalle. Élargis-le ou décale-le.');
+  else roots.forEach((r,i)=>{curX=r;let l=NaN,rr=NaN;try{l=ev(TL);rr=ev(TR)}catch(e){}
+   L.push(`<i>x</i>${roots.length>1?`<sub>${i+1}</sub>`:''} ≈ <b>${best(r)}</b> ${xb(i,r)}<br><span class="mut">vérif. : gauche = ${norm(clean(l))} ; droite = ${norm(clean(rr))}</span>`)})}
+ o.innerHTML=L.map(l=>`<div class="ln2">${l}</div>`).join('')}
+ catch(e){o.innerHTML=L.map(l=>`<div class="ln2">${l}</div>`).join('')+`<div class="ln2 mut">${typeof e==='string'?e:(e&&e.message?esc(e.message):'Expression non reconnue.')}</div>`}}
+$('eqChips').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.eqMode=b.dataset.m;save();drawEq()});
+$('eqIn').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;S.eqv[f]=e.target.value;save();solve()});
+$('eqOut').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)toCalc(eqVals[+b.dataset.x])});
+
+function parseF(s){let i=0;
+ function seq(close){const c={};while(i<s.length){const ch=s[i];
+  if(ch===')'||ch===']'){if(ch!==close)throw'Parenthèse en trop.';i++;return c}
+  let sub;if(ch==='('||ch==='['){i++;sub=seq(ch==='('?')':']')}
+  else if(/[A-Z]/.test(ch)){let sym=ch;i++;while(i<s.length&&/[a-z]/.test(s[i]))sym+=s[i++];if(!BYSYM[sym])throw'Symbole inconnu : '+sym;sub={[sym]:1}}
+  else throw'Caractère non reconnu : '+ch;
+  let n='';while(i<s.length&&/\d/.test(s[i]))n+=s[i++];const k=n?+n:1;for(const e in sub)c[e]=(c[e]||0)+sub[e]*k}
+  if(close)throw'Parenthèse non fermée.';return c}
+ return seq(null)}
+let mmVal=null;
+function drawMM(){const inp=$('mmIn');if(document.activeElement!==inp)inp.value=S.mm;const o=$('mmOut');mmVal=null;
+ let s=S.mm.replace(/\s+/g,'');if(!s){o.innerHTML='<span class="mut">Écris une formule.</span>';return}
+ let charge='';const cm2=s.match(/\^(\d*[+-])$/);if(cm2){charge=cm2[1];s=s.slice(0,-cm2[0].length)}else if(/[+-]$/.test(s)){charge=s.slice(-1);s=s.slice(0,-1)}
+ try{const tot={};for(let part of s.split(/[·.*•]/)){if(!part)continue;let k=1;const mm=part.match(/^(\d+)(.*)$/);if(mm){k=+mm[1];part=mm[2]}
+   const c=parseF(part);for(const e in c)tot[e]=(tot[e]||0)+c[e]*k}
+  const els=Object.keys(tot);if(!els.length)throw'Formule vide.';const M=els.reduce((a,e)=>a+tot[e]*BYSYM[e].m,0);mmVal=M;
+  const shown=esc(s).replace(/([A-Za-z)\]])(\d+)/g,'$1<sub>$2</sub>')+(charge?`<sup>${esc(charge)}</sup>`:'');
+  const r2=v=>cm(v.toFixed(3).replace(/\.?0+$/,''));
+  let h=`<div class="ln2">M(${shown}) = ${els.map(e=>`${tot[e]>1?tot[e]+' × ':''}${r2(BYSYM[e].m)}`).join(' + ')}</div>`;
+  h+=`<div class="big">${cm(M.toFixed(3))} g/mol</div><div class="ln2 mut" style="text-align:right"><button class="mini" type="button" data-tc>→ Calc</button><button class="mini" type="button" data-cp>Copier</button></div>`;
+  h+=`<table class="br"><tr><th>Élément</th><th>n</th><th>M (g/mol)</th><th>n × M</th><th>% masse</th></tr>${els.map(e=>`<tr><td>${e}</td><td>${tot[e]}</td><td>${r2(BYSYM[e].m)}${BYSYM[e].rad?'*':''}</td><td>${r2(tot[e]*BYSYM[e].m)}</td><td>${cm((100*tot[e]*BYSYM[e].m/M).toFixed(2))} %</td></tr>`).join('')}</table>`;
+  if(els.some(e=>BYSYM[e].rad))h+='<div class="ln2 mut">* élément radioactif : masse de l\'isotope le plus stable</div>';
+  if(charge)h+='<div class="ln2 mut">La masse des électrons échangés est négligée.</div>';
+  o.innerHTML=h}catch(e){o.innerHTML=`<span class="mut">${esc(typeof e==='string'?e:'Formule non reconnue.')}</span>`}}
+$('mmIn').addEventListener('input',e=>{S.mm=e.target.value;save();drawMM()});
+$('mmOut').addEventListener('click',e=>{if(mmVal===null)return;if(e.target.closest('[data-tc]'))toCalc(mmVal);if(e.target.closest('[data-cp]'))copyNum(mmVal)});
+function pos(z){if(z===1)return[1,1];if(z===2)return[1,18];if(z<=10)return[2,z<=4?z-2:z+8];if(z<=18)return[3,z<=12?z-10:z];
+ if(z<=36)return[4,z-18];if(z<=54)return[5,z-36];if(z<=56)return[6,z-54];if(z<=71)return[9,z-54];if(z<=86)return[6,z-68];
+ if(z<=88)return[7,z-86];if(z<=103)return[10,z-86];return[7,z-100]}
+const blk=z=>{const[r,c]=pos(z);return r>=9?'f':z===2||c<=2?'s':c>=13?'p':'d'};
+$('ptg').innerHTML=ELS.map(e=>{const[r,c]=pos(e.z);return`<button type="button" class="el ${blk(e.z)}" data-z="${e.z}" style="grid-row:${r};grid-column:${c}" aria-label="${e.nom}">${e.sym}<small>${e.z}</small></button>`}).join('')
+ +'<span class="ph" style="grid-row:6;grid-column:3">57<br>71</span><span class="ph" style="grid-row:7;grid-column:3">89<br>103</span><span class="gap" style="grid-row:8;grid-column:1"></span>';
+const ORD=['1s','2s','2p','3s','3p','4s','3d','4p','5s','4d','5p','6s','4f','5d','6p','7s','5f','6d','7p','8s','5g','6f','7d','8p'];
+const CAP={s:2,p:6,d:10,f:14,g:18},LI='spdfg';
+const EXC={24:{'3d':1,'4s':-1},29:{'3d':1,'4s':-1},41:{'4d':1,'5s':-1},42:{'4d':1,'5s':-1},44:{'4d':1,'5s':-1},45:{'4d':1,'5s':-1},46:{'4d':2,'5s':-2},47:{'4d':1,'5s':-1},
+ 57:{'5d':1,'4f':-1},58:{'5d':1,'4f':-1},64:{'5d':1,'4f':-1},78:{'5d':1,'6s':-1},79:{'5d':1,'6s':-1},89:{'6d':1,'5f':-1},90:{'6d':2,'5f':-2},91:{'6d':1,'5f':-1},92:{'6d':1,'5f':-1},93:{'6d':1,'5f':-1},96:{'6d':1,'5f':-1}};
+function aufbau(N){const c={};let r=N;for(const o of ORD){if(r<=0)break;const k=Math.min(CAP[o[1]],r);c[o]=k;r-=k}return c}
+function realCfg(Z){const c=aufbau(Z);const x=EXC[Z];if(x)for(const o in x){c[o]=(c[o]||0)+x[o];if(!c[o])delete c[o]}return c}
+function ionCfg(Z,q){const c={...realCfg(Z)};
+ if(q>0)for(let i=0;i<q;i++){const k=Object.keys(c).filter(o=>c[o]>0).sort((a,b)=>(+b[0]-+a[0])||(LI.indexOf(b[1])-LI.indexOf(a[1])));if(!k.length)break;c[k[0]]--;if(!c[k[0]])delete c[k[0]]}
+ if(q<0){let r=-q;for(const o of ORD){if(r<=0)break;const h=c[o]||0,k=Math.min(CAP[o[1]]-h,r);if(k>0){c[o]=h+k;r-=k}}}
+ return c}
+const NOBLE=[[86,'Rn'],[54,'Xe'],[36,'Kr'],[18,'Ar'],[10,'Ne'],[2,'He']];
+function cfgHTML(c,short){const N=Object.values(c).reduce((a,b)=>a+b,0);if(!N)return'(aucun électron)';let core=null;if(short)
+ for(const[zg,s]of NOBLE){if(zg>=N)continue;const g=aufbau(zg);if(Object.keys(g).every(o=>c[o]===g[o])){core=[s,g];break}}
+ const k=Object.keys(c).filter(o=>c[o]>0&&!(core&&core[1][o])).sort((a,b)=>(+a[0]-+b[0])||(LI.indexOf(a[1])-LI.indexOf(b[1])));
+ return(core?`[${core[0]}] `:'')+k.map(o=>`${o}<sup>${c[o]}</sup>`).join(' ')}
+const unp=c=>Object.keys(c).reduce((a,o)=>{const m=CAP[o[1]]/2,e=c[o];return a+(e<=m?e:2*m-e)},0);
+const chg=q=>q===0?'':`<sup>${Math.abs(q)>1?Math.abs(q):''}${q>0?'+':'−'}</sup>`;
+function drawEl(){document.querySelectorAll('.el.sel').forEach(b=>b.classList.remove('sel'));const b=document.querySelector(`.el[data-z="${S.z}"]`);if(b)b.classList.add('sel');
+ const e=ELS[S.z-1],q=Math.max(-3,Math.min(e.z,S.q)),c=ionCfg(e.z,q),n=unp(c);
+ let h=`<div class="ln2"><b style="font-size:28px">${e.sym}${chg(q)}</b>  ${e.nom} — Z = ${e.z}</div>`;
+ h+=`<div class="ln2">M = ${cm(String(e.m))} g/mol${e.rad?' <span class="mut">(isotope le plus stable)</span>':''}<button class="mini" type="button" data-tc>→ Calc</button><button class="mini" type="button" data-add>+ formule</button></div>`;
+ h+=`<div class="ln2"><span class="mut">Charge</span><button class="mini" type="button" data-q="-1">−</button><b style="margin:0 8px">${q===0?'atome neutre':'ion '+e.sym+chg(q)}</b><button class="mini" type="button" data-q="1" style="margin-left:0">+</button></div>`;
+ h+=`<div class="ln2" style="white-space:normal">${cfgHTML(c)}</div>${Object.keys(c).length>12?`<div class="ln2 mut" style="white-space:normal">abrégé : ${cfgHTML(c,1)}</div>`:''}<div class="ln2 mut">${Object.values(c).reduce((a,b)=>a+b,0)} électrons · ${n} célibataire${n>1?'s':''} → ${n?'paramagnétique':'diamagnétique'}</div>`;
+ if(q===0&&EXC[e.z])h+=`<div class="ln2 mut">Exception à Klechkowski. La règle donnerait : ${cfgHTML(aufbau(e.z))}</div>`.replace('class="ln2 mut"','class="ln2 mut" style="white-space:normal"');
+ $('elOut').innerHTML=h}
+$('ptg').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;S.z=+b.dataset.z;S.q=0;save();drawEl();openS('shEl')});
+$('elOut').addEventListener('click',e=>{const el=ELS[S.z-1];
+ if(e.target.closest('[data-tc]'))toCalc(el.m);
+ const a=e.target.closest('[data-add]');if(a){S.mm=(S.mm||'')+el.sym;save();drawMM();toast(el.sym+' ajouté à la formule')}
+ const q=e.target.closest('[data-q]');if(q){S.q=Math.max(-3,Math.min(el.z,S.q+ +q.dataset.q));save();drawEl()}});
+
+const KM={'*':'×','/':'÷','-':'−','+':'+','(':'(',')':')','^':'^','.':'.',',':'.','!':'!'};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape'){closeAll();return}
+ if(S.view!=='calc'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!$('veil').hidden)return;let a=null;
+ if(/^[0-9]$/.test(e.key))a=e.key;else if(KM[e.key])a=KM[e.key];else if(e.key==='Enter'||e.key==='=')a='eq';
+ else if(e.key==='Backspace')a='del';else if(e.key==='Delete')a='ac';else if(e.key==='ArrowLeft')a='left';else if(e.key==='ArrowRight')a='right';
+ if(a){e.preventDefault();act(a)}});
+
+go(S.view in{calc:1,conv:1,eq:1,chim:1}?S.view:'calc');render();
+try{if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
