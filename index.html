@@ -179,6 +179,7 @@ table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-se
  <div class="sheet" id="shV" hidden><header id="vHead">Variables<button class="btn" type="button" data-close>Fermer</button></header><ul id="vList"></ul></div>
  <div class="sheet hist" id="shH" hidden><header>Historique<button class="btn" type="button" id="hClr">Effacer</button><button class="btn" type="button" data-close>Fermer</button></header><ul id="hList"></ul></div>
  <div class="sheet" id="shEl" hidden><header>Élément<button class="btn" type="button" data-close>Fermer</button></header><div style="overflow-y:auto;padding:12px 14px 18px"><div class="box" id="elOut"></div></div></div>
+ <div class="sheet" id="shP" hidden><header>Coller<button class="btn" type="button" data-close>Fermer</button></header><div style="padding:14px 16px 18px"><input class="in" id="pIn" autocomplete="off" spellcheck="false" placeholder="Appui long ici → Coller"></div></div>
  <div class="toast" id="toast"></div>
 </div>
 <script>
@@ -382,7 +383,8 @@ function pasteText(txt){let t=String(txt||'').trim().replace(/^=\s*/,'').replace
  const m=t.match(/^([-+]?)(\d+(?:[.,]\d+)?|[.,]\d+)(?:(?:[eE]|[×x*]10\^)\(?([-+]?\d+)\)?)?$/);
  if(!m){let T;try{T=lex(String(txt).trim().replace(/^=\s*/,'').replace(/[\u00a0\u202f\u2009']/g,'').replace(/[⁰¹⁴⁵⁶⁷⁸⁹⁻⁺][⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*|[²³](?=[⁰¹²³⁴⁵⁶⁷⁸⁹])[⁰¹²³⁴⁵⁶⁷⁸⁹]*/g,q=>'^('+[...q].map(c=>SUP[c]).join('')+')'));parse(T)}catch(e){toast('Rien de calculable à coller');return}if(!T.length)return;ins(T);render();toast('Collé');return}const v=parseFloat(m[1]+m[2].replace(',','.')+'e'+(m[3]||0));if(!isFinite(v)){toast('Pas un nombre');return}
  ins(numTokens(v));render();toast('Collé')}
-async function pasteClip(){try{pasteText(await navigator.clipboard.readText())}catch(e){toast('Collage refusé par le navigateur')}}
+async function pasteClip(){try{const t=await navigator.clipboard.readText();if(t){pasteText(t);return}}catch(e){}openS('shP');const f=$('pIn');f.value='';setTimeout(()=>f.focus(),50)}
+$('pIn').addEventListener('input',e=>{const v=e.target.value;if(!v)return;closeAll();pasteText(v)});
 let lastTap=0;const lcd=document.querySelector('#v-calc .lcd');
 lcd.addEventListener('pointerup',e=>{if(e.target.closest('button')||e.target.closest('#rs'))return;const now=Date.now();if(now-lastTap<320){lastTap=0;pasteClip()}else lastTap=now});
 document.addEventListener('paste',e=>{if(S.view!=='calc'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;e.preventDefault();pasteText(e.clipboardData.getData('text'))});
