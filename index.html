@@ -231,9 +231,9 @@ function okTok(t){return typeof t==='string'&&(/^[0-9.E+−×÷^()!πex]$/.test(
 
 function parse(T){let i=0;const pk=()=>T[i];
  function num(){let s='';while(i<T.length&&isNumT(T[i]))s+=T[i++];let e=null;
-  if(T[i]==='E'){i++;let n='';if(T[i]==='−'){n='-';i++}let d='';while(i<T.length&&/^[0-9]$/.test(T[i]))d+=T[i++];if(!d)throw 0;e=n+d}
+  let eh='',inc=false;if(T[i]==='E'){i++;let n='',d='';while(i<T.length&&(/^[0-9]$/.test(T[i])||T[i]==='CUR'||(T[i]==='−'&&!n&&!d))){const t=T[i++];if(t==='CUR')eh+='<span class="cur"></span>';else if(t==='−'){n='-';eh+='−'}else{d+=t;eh+=t}}if(!d){inc=true;eh+='<span class="bx"></span>'}e=n+(d||'0')}
   if((s.match(/\./g)||[]).length>1||s==='.')throw 0;if(s===''&&e===null)throw 0;
-  return{t:'num',s,e,v:parseFloat((s||'1')+'e'+(e||0))}}
+  return{t:'num',s,e,eh,inc,v:parseFloat((s||'1')+'e'+(e||0))}}
  function atom(){const t=pk();if(t===undefined)throw 0;
   if(isNumT(t)||t==='E')return num();
   if(t==='('){i++;const a=expr();if(pk()===')')i++;return{t:'par',a}}
@@ -253,7 +253,7 @@ class MathErr extends Error{}
 let curX=0;
 function kval(k){if(k==='π')return Math.PI;if(k==='e')return Math.E;if(k==='Ans')return S.ans;if(k==='x')return curX;if(k[0]==='$')return S.vars[k.slice(1)]||0;return CONST[k.slice(1)][1]}
 function ev(n){let v;switch(n.t){
- case'num':return n.v;case'k':return kval(n.k);case'par':return ev(n.a);case'neg':return-ev(n.a);
+ case'num':if(n.inc)throw 0;return n.v;case'k':return kval(n.k);case'par':return ev(n.a);case'neg':return-ev(n.a);
  case'box':throw 0;
  case'frac':{const d=ev(n.b);if(d===0)throw new MathErr();v=ev(n.a)/d;break}
  case'bin':{const a=ev(n.a),b=ev(n.b);if(n.op==='÷R'){if(b===0||!Number.isInteger(a)||!Number.isInteger(b))throw new MathErr();v=Math.trunc(a/b);break}if(n.op==='+')v=a+b;else if(n.op==='−')v=a-b;else if(n.op==='÷'){if(b===0)throw new MathErr();v=a/b}else v=a*b;break}
@@ -292,7 +292,7 @@ const wrap=n=>(n.t==='bin'||n.t==='neg'||n.t==='pow'||n.t==='frac')?`(${P(n)})`:
 const sx=s=>String(s).replace('-','−');
 function kLab(k){if(k==='CUR')return'<span class="cur"></span>';if(k==='Ans'||k==='π')return k;if(k==='e')return'<i>e</i>';if(k==='x')return'<i>x</i>';if(k[0]==='$')return`<i>${k.slice(1)}</i>`;return`<i>${CONST[k.slice(1)][0]}</i>`}
 function P(n){switch(n.t){
- case'num':{const m=n.s.replace('.',',');if(n.e===null)return m;return(m?m+'<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>':'')+`10<sup>${sx(n.e)}</sup>`}
+ case'num':{const m=n.s.replace('.',',');if(n.e===null)return m;return(m?m+'<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>':'')+`10<sup>${n.eh}</sup>`}
  case'box':return'<span class="bx"></span>';
  case'frac':return fr(P(st(n.a)),P(st(n.b)));
  case'k':return kLab(n.k);case'par':return`(${P(n.a)})`;case'neg':return'−'+P(n.a);
