@@ -170,7 +170,7 @@ table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-se
    <button class="tile" data-go="eq">Équations</button>
    <button class="tile" data-go="chim">Chimie</button>
   </div></div>
- <div class="sheet" id="shOptn" hidden><header>OPTN<button class="btn" type="button" data-close>Fermer</button></header>
+ <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 5</span><button class="btn" type="button" data-close>Fermer</button></header>
   <div class="grid">
    <button class="tile" data-o="const">Constantes</button>
    <button class="tile" data-o="hist">Historique</button>
@@ -384,7 +384,7 @@ function pasteText(txt){let t=String(txt||'').trim().replace(/^=\s*/,'').replace
  const m=t.match(/^([-+]?)(\d+(?:[.,]\d+)?|[.,]\d+)(?:(?:[eE]|[×x*]10\^)\(?([-+]?\d+)\)?)?$/);
  if(!m){let T;try{T=lex(String(txt).trim().replace(/^=\s*/,'').replace(/[\u00a0\u202f\u2009']/g,'').replace(/[⁰¹⁴⁵⁶⁷⁸⁹⁻⁺][⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*|[²³](?=[⁰¹²³⁴⁵⁶⁷⁸⁹])[⁰¹²³⁴⁵⁶⁷⁸⁹]*/g,q=>'^('+[...q].map(c=>SUP[c]).join('')+')'));parse(T)}catch(e){toast('Rien de calculable à coller');return}if(!T.length)return;ins(T);render();toast('Collé');return}const v=parseFloat(m[1]+m[2].replace(',','.')+'e'+(m[3]||0));if(!isFinite(v)){toast('Pas un nombre');return}
  ins(numTokens(v));render();toast('Collé')}
-async function pasteClip(){try{const t=await navigator.clipboard.readText();if(t){pasteText(t);return}}catch(e){}openS('shP');const f=$('pIn');f.value='';setTimeout(()=>f.focus(),50)}
+function pasteClip(){openS('shP');const f=$('pIn');f.value='';f.focus();try{navigator.clipboard.readText().then(t=>{if(t&&!$('shP').hidden){closeAll();pasteText(t)}},()=>{})}catch(e){}}
 $('pIn').addEventListener('input',e=>{const v=e.target.value;if(!v)return;closeAll();pasteText(v)});
 let lastTap=0;const lcd=document.querySelector('#v-calc .lcd');
 let lastPaste=0;const dbl=()=>{const n=Date.now();if(n-lastPaste<600)return;lastPaste=n;lastTap=0;pasteClip()};
