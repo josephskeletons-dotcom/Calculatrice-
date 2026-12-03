@@ -43,15 +43,18 @@ sup{font-size:.62em;vertical-align:.7em;line-height:0}sub{font-size:.62em;line-h
 .fr>span{padding:0 3px;line-height:1.15}.fr>span+span{border-top:1.5px solid currentColor}
 .rad{display:inline-flex;align-items:stretch}.rad>.rb{border-top:1.5px solid currentColor;padding:0 2px;margin-top:3px}.rad>.ri{font-size:.55em;margin-right:-5px;align-self:flex-start}
 .op{margin:0 4px}
+.fk{display:inline-flex;flex-direction:column;align-items:center;gap:5px;vertical-align:middle;position:relative}.fk b{display:block;width:13px;height:10px;border:1.6px solid currentColor;border-radius:2px}.fk::after{content:'';position:absolute;left:-3px;right:-3px;top:50%;border-top:1.6px solid currentColor}
+.bx{display:inline-block;width:.55em;height:.75em;border:1px dashed currentColor;border-radius:2px;vertical-align:-.05em;opacity:.6;margin:0 1px}
 .xe{display:inline-block;width:.36em;height:.36em;margin:0 .07em;vertical-align:baseline}.xe svg{display:block;width:100%;height:100%;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;fill:none}
 .keys{display:grid;gap:7px;margin-top:10px}
 .g6{grid-template-columns:repeat(6,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.k{position:relative;font:600 17px Figtree,system-ui,sans-serif;color:var(--kink);background:var(--kf);border:0;border-radius:11px;height:clamp(40px,6.4vh,56px);padding:12px 0 0;box-shadow:0 2px 0 rgb(0 0 0/.18);touch-action:manipulation}
-.g5 .k{background:var(--kn);font-size:23px;height:clamp(46px,7.8vh,68px)}
+.k{position:relative;font:600 17px Figtree,system-ui,sans-serif;color:var(--kink);background:var(--kf);border:0;border-radius:11px;height:clamp(38px,5.6vh,48px);padding:0;box-shadow:0 2px 0 rgb(0 0 0/.18);touch-action:manipulation}
+.g5 .k{background:var(--kn);font-size:23px;height:clamp(44px,6.9vh,58px)}
+.k:has(.sl){padding-top:10px}
 .g5 .k.f{background:var(--kf);font-size:26px}.g5 .k[data-a=E],.g5 .k[data-a=Ans]{font-size:20px}
 .k:active{transform:translateY(1px);box-shadow:none;filter:brightness(.92)}
 .k:focus-visible,.btn:focus-visible,.in:focus-visible{outline:2px solid var(--sh);outline-offset:2px}
-.k .sl{position:absolute;top:2px;left:0;right:0;font-size:11px;font-weight:600;color:var(--sh);line-height:1}
+.k .sl{position:absolute;top:3px;left:0;right:0;font-size:11px;font-weight:600;color:var(--sh);line-height:1}
 .k.acc,.g5 .k.acc{background:var(--acc);color:#fff}
 .k.shift{color:var(--sh);font-size:15px}.k.sm{font-size:14px}
 body.shon .k.shift{background:var(--sh);color:light-dark(#fff,#062b26)}
@@ -216,14 +219,15 @@ const FNAME={sin:'sin',cos:'cos',tan:'tan',asin:'sin⁻¹',acos:'cos⁻¹',atan:
 const POST=['²','³','⁻¹','!'];
 const NEEDL=['+','×','÷','^','²','³','⁻¹','!'];
 const isNumT=t=>/^[0-9.]$/.test(t);
+const FM=['F(','F|','F)'];
 const isK=t=>t==='π'||t==='e'||t==='Ans'||t==='x'||t[0]==='#'||t[0]==='$';
-const startsAtom=t=>t!==undefined&&(isNumT(t)||t==='E'||t==='('||isK(t)||!!FN[t]);
+const startsAtom=t=>t!==undefined&&(isNumT(t)||t==='E'||t==='('||t==='F('||isK(t)||!!FN[t]);
 let S={deg:true,sciN:4,ans:0,hist:[],vars:{},view:'calc',dim:'temps',from:'an',to:'min',val:'1',y365:true,eqMode:'q2',eqv:{},mm:'',z:8,q:0};
 try{const o=JSON.parse(localStorage.getItem('calc-fx2')||'{}');for(const k in S)if(k in o&&typeof o[k]===typeof S[k])S[k]=o[k];
  S.hist=Array.isArray(S.hist)?S.hist.filter(h=>h&&Array.isArray(h.t)&&typeof h.v==='number'&&h.t.every(okTok)).slice(0,40):[];
  if(!DIMS[S.dim])S.dim='temps';if(!(S.z>=1&&S.z<=118))S.z=8}catch(e){}
 function save(){try{localStorage.setItem('calc-fx2',JSON.stringify(S))}catch(e){}}
-function okTok(t){return typeof t==='string'&&(/^[0-9.E+−×÷^()!πex]$/.test(t)||POST.includes(t)||t==='Ans'||!!FN[t]||(t[0]==='#'&&!!CONST[t.slice(1)])||(t[0]==='$'&&VARS.includes(t.slice(1))))}
+function okTok(t){return typeof t==='string'&&(/^[0-9.E+−×÷^()!πex]$/.test(t)||POST.includes(t)||t==='Ans'||!!FN[t]||(t[0]==='#'&&!!CONST[t.slice(1)])||(t[0]==='$'&&VARS.includes(t.slice(1)))||FM.includes(t)||t==='÷R')}
 
 function parse(T){let i=0;const pk=()=>T[i];
  function num(){let s='';while(i<T.length&&isNumT(T[i]))s+=T[i++];let e=null;
@@ -233,14 +237,16 @@ function parse(T){let i=0;const pk=()=>T[i];
  function atom(){const t=pk();if(t===undefined)throw 0;
   if(isNumT(t)||t==='E')return num();
   if(t==='('){i++;const a=expr();if(pk()===')')i++;return{t:'par',a}}
+  if(t==='F('){i++;const a=slot('F|');if(pk()!=='F|')throw 0;i++;const b=slot('F)');if(pk()==='F)')i++;return{t:'frac',a,b}}
   if(FN[t]){i++;const a=expr();if(pk()===')')i++;return{t:'fn',f:FN[t],a}}
   if(isK(t)){i++;return{t:'k',k:t}}
   throw 0}
+ function slot(end){return pk()===end||pk()===undefined?{t:'box'}:expr()}
  function post(){let a=atom();while(POST.includes(pk()))a={t:'post',op:T[i++],a};return a}
  function pow(){const b=post();if(pk()==='^'){i++;return{t:'pow',a:b,b:unary()}}return b}
  function unary(){if(pk()==='−'){i++;return{t:'neg',a:unary()}}if(pk()==='+'){i++;return unary()}return pow()}
  function imp(){let a=unary();while(startsAtom(pk()))a={t:'bin',op:'·',a,b:pow()};return a}
- function term(){let a=imp();while(pk()==='×'||pk()==='÷'){const op=T[i++];a={t:'bin',op,a,b:imp()}}return a}
+ function term(){let a=imp();while(pk()==='×'||pk()==='÷'||pk()==='÷R'){const op=T[i++];a={t:'bin',op,a,b:imp()}}return a}
  function expr(){let a=term();while(pk()==='+'||pk()==='−'){const op=T[i++];a={t:'bin',op,a,b:term()}}return a}
  const r=expr();if(i<T.length)throw 0;return r}
 class MathErr extends Error{}
@@ -248,7 +254,9 @@ let curX=0;
 function kval(k){if(k==='π')return Math.PI;if(k==='e')return Math.E;if(k==='Ans')return S.ans;if(k==='x')return curX;if(k[0]==='$')return S.vars[k.slice(1)]||0;return CONST[k.slice(1)][1]}
 function ev(n){let v;switch(n.t){
  case'num':return n.v;case'k':return kval(n.k);case'par':return ev(n.a);case'neg':return-ev(n.a);
- case'bin':{const a=ev(n.a),b=ev(n.b);if(n.op==='+')v=a+b;else if(n.op==='−')v=a-b;else if(n.op==='÷'){if(b===0)throw new MathErr();v=a/b}else v=a*b;break}
+ case'box':throw 0;
+ case'frac':{const d=ev(n.b);if(d===0)throw new MathErr();v=ev(n.a)/d;break}
+ case'bin':{const a=ev(n.a),b=ev(n.b);if(n.op==='÷R'){if(b===0||!Number.isInteger(a)||!Number.isInteger(b))throw new MathErr();v=Math.trunc(a/b);break}if(n.op==='+')v=a+b;else if(n.op==='−')v=a-b;else if(n.op==='÷'){if(b===0)throw new MathErr();v=a/b}else v=a*b;break}
  case'pow':v=Math.pow(ev(n.a),ev(n.b));break;
  case'post':{const a=ev(n.a);if(n.op==='²')v=a*a;else if(n.op==='³')v=a*a*a;else if(n.op==='⁻¹'){if(a===0)throw new MathErr();v=1/a}else{if(a<0||a>170||!Number.isInteger(a))throw new MathErr();v=1;for(let j=2;j<=a;j++)v*=j}break}
  case'fn':{const a=ev(n.a),deg=S.deg,K=deg?Math.PI/180:1;switch(n.f){
@@ -280,11 +288,13 @@ function lex(str){const s=str.replace(/\s+/g,'');const T=[];let i=0;
 function evalText(str){try{return clean(ev(parse(lex(str))))}catch(e){return NaN}}
 
 const st=n=>n.t==='par'?n.a:n;
-const wrap=n=>(n.t==='bin'||n.t==='neg'||n.t==='pow')?`(${P(n)})`:P(n);
+const wrap=n=>(n.t==='bin'||n.t==='neg'||n.t==='pow'||n.t==='frac')?`(${P(n)})`:P(n);
 const sx=s=>String(s).replace('-','−');
 function kLab(k){if(k==='Ans'||k==='π')return k;if(k==='e')return'<i>e</i>';if(k==='x')return'<i>x</i>';if(k[0]==='$')return`<i>${k.slice(1)}</i>`;return`<i>${CONST[k.slice(1)][0]}</i>`}
 function P(n){switch(n.t){
  case'num':{const m=n.s.replace('.',',');if(n.e===null)return m;return(m?m+'<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>':'')+`10<sup>${sx(n.e)}</sup>`}
+ case'box':return'<span class="bx"></span>';
+ case'frac':return fr(P(st(n.a)),P(st(n.b)));
  case'k':return kLab(n.k);case'par':return`(${P(n.a)})`;case'neg':return'−'+P(n.a);
  case'bin':if(n.op==='÷')return`<span class="fr"><span>${P(st(n.a))}</span><span>${P(st(n.b))}</span></span>`;
   if(n.op==='·')return P(n.a)+'&thinsp;'+P(n.b);return P(n.a)+`<span class="op">${n.op}</span>`+P(n.b);
@@ -294,7 +304,7 @@ function P(n){switch(n.t){
   if(n.f==='cbrt')return`<span class="rad"><span class="ri">3</span><span>√</span><span class="rb">${P(a)}</span></span>`;
   if(n.f==='p10')return`10<sup>${P(a)}</sup>`;if(n.f==='exp')return`<i>e</i><sup>${P(a)}</sup>`;if(n.f==='abs')return`|${P(a)}|`;
   return`${FNAME[n.f]}(${P(a)})`}}}
-function linTok(t){if(t==='.')return',';if(t==='E')return'ᴇ';if(t[0]==='#')return CONST[t.slice(1)][0].replace(/<\/?sub>/g,'');if(t[0]==='$')return t.slice(1);
+function linTok(t){if(t==='.')return',';if(t==='F(')return'⟦';if(t==='F|')return'⁄';if(t==='F)')return'⟧';if(t==='E')return'ᴇ';if(t[0]==='#')return CONST[t.slice(1)][0].replace(/<\/?sub>/g,'');if(t[0]==='$')return t.slice(1);
  if(t==='asin(')return'sin⁻¹(';if(t==='acos(')return'cos⁻¹(';if(t==='atan(')return'tan⁻¹(';return t}
 const cm=s=>s.replace('.',',').replace(/^-/,'−');
 function sci(v,n){const[m,e]=v.toExponential(n-1).split('e');const x=+e;return x===0?cm(m):`${cm(m)}<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>10<sup>${sx(x)}</sup>`}
@@ -324,7 +334,7 @@ const UP=[
  ['√','√(','∛','∛('],['x²','²','x³','³'],['xʸ','^','10ˣ','10^('],['x⁻¹','⁻¹','x!','!'],['log','log(','|x|','abs('],['ln','ln(','eˣ','e^('],
  ['(','(','',''],[')',')','',''],['sin','sin(','sin⁻¹','asin('],['cos','cos(','cos⁻¹','acos('],['tan','tan(','tan⁻¹','atan('],['RCL','rcl','STO','sto','sm']];
 const LO=[['7','7'],['8','8'],['9','9'],['DEL','del','','','acc'],['AC','ac','','','acc'],
- ['4','4'],['5','5'],['6','6'],['×','×','','','f'],['÷','÷','','','f'],
+ ['4','4'],['5','5'],['6','6'],['×','×','','','f'],['<span class="fk"><b></b><b></b></span>','frac','÷R','divr','f'],
  ['1','1'],['2','2'],['3','3'],['+','+','','','f'],['−','−','','','f'],
  ['0','0'],[',','.','',''],['×10ˣ','E','π','π','f'],['Ans','Ans','e','e','f'],['=','eq','','','acc']];
 const keyHTML=d=>`<button type="button" class="k ${d[4]||''}" data-a="${d[1]}" data-s="${d[3]||''}">${d[2]?`<span class="sl">${d[2]}</span>`:''}${d[0]}</button>`;
@@ -343,14 +353,20 @@ function render(){document.body.classList.toggle('shon',shift);
 function ins(arr){if(done){tk=NEEDL.includes(arr[0])||arr[0]==='−'?['Ans']:[];cur=tk.length;done=false}
  else if(!tk.length&&NEEDL.includes(arr[0]))tk=['Ans'],cur=1;
  tk.splice(cur,0,...arr);cur+=arr.length;res=null}
-function equal(){if(!tk.length)return;try{const v=clean(ev(parse(tk)));S.ans=v;fmts=buildFmts(v);fi=0;res=null;done=true;
+function equal(){if(!tk.length)return;try{const tr=parse(tk),v=clean(ev(tr));S.ans=v;fmts=buildFmts(v);fi=0;
+  if(tr.t==='bin'&&tr.op==='÷R'){const a=ev(tr.a),b=ev(tr.b);fmts=[['÷R',`${norm(v)}<span style="font-size:.55em;margin:0 .4em">R =</span>${norm(clean(a-v*b))}`]]}res=null;done=true;
   S.hist.unshift({t:tk.slice(),v});S.hist=S.hist.slice(0,40);save()}
  catch(e){res={err:e instanceof MathErr?'Erreur math':'Erreur de syntaxe'};done=false}}
+function delFrac(j){const st2=[];let rec=null;for(let i=0;i<tk.length;i++){if(tk[i]==='F(')st2.push({s:i});else if(tk[i]==='F|'&&st2.length)st2[st2.length-1].m=i;else if(tk[i]==='F)'&&st2.length){const r=st2.pop();r.e=i;if([r.s,r.m,r.e].includes(j))rec=r}}
+ if(!rec){tk.splice(j,1);cur=j;return}const num=tk.slice(rec.s+1,rec.m),den=tk.slice(rec.m+1,rec.e);
+ const rep=den.length?['(',...num,')','÷','(',...den,')']:num;tk.splice(rec.s,rec.e-rec.s+1,...rep);cur=rec.s+rep.length}
 function curVal(){if(done)return S.ans;if(tk.length){try{return clean(ev(parse(tk)))}catch(e){}}return S.ans}
 function act(a){
  if(a==='shift'){shift=!shift;return render()}
  if(a==='ac'){tk=[];cur=0;done=false;res=null}
- else if(a==='del'){if(done){done=false;cur=tk.length}else if(cur>0){tk.splice(cur-1,1);cur--}res=null}
+ else if(a==='del'){if(done){done=false;cur=tk.length}else if(cur>0){if(FM.includes(tk[cur-1]))delFrac(cur-1);else{tk.splice(cur-1,1);cur--}}res=null}
+ else if(a==='frac'){ins(['F(','F|','F)']);cur-=2}
+ else if(a==='divr')ins(['÷R'])
  else if(a==='left'){if(done){done=false;cur=tk.length}else cur=cur>0?cur-1:tk.length;res=null}
  else if(a==='right'){if(done){done=false;cur=0}else cur=cur<tk.length?cur+1:0;res=null}
  else if(a==='eq')equal();
