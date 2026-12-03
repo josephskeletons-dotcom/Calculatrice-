@@ -326,7 +326,8 @@ function numTokens(v){const s=String(clean(v));const out=[];let i=0;if(s[0]==='-
  if(s[0]==='-')out.push(')');return out}
 const $=id=>document.getElementById(id);
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1400)}
-function copyNum(v){const txt=cm(String(clean(v)));try{navigator.clipboard.writeText(txt).then(()=>toast('Copié : '+txt),()=>toast('Copie refusée'))}catch(e){toast('Copie indisponible')}}
+function copyOld(txt){const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();toast(ok?'Copié : '+txt:'Copie refusée')}
+function copyNum(v){const txt=cm(String(clean(v)));try{navigator.clipboard.writeText(txt).then(()=>toast('Copié : '+txt),()=>copyOld(txt))}catch(e){copyOld(txt)}}
 
 const UP=[
  ['SHIFT','shift','','','shift'],['MENU','menu','','','sm'],['◀','left'],['▶','right'],['S⇔D','sd','','','sm'],['OPTN','optn','','','sm'],
