@@ -380,7 +380,7 @@ $('rs').addEventListener('click',()=>{if(done&&!res)copyNum(S.ans)});
 const SUP={'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁻':'-','⁺':''};
 function pasteText(txt){let t=String(txt||'').trim().replace(/^=\s*/,'').replace(/[\s   ']/g,'').replace(/[−–]/g,'-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+$/,m=>'^'+[...m].map(c=>SUP[c]).join(''));
  const m=t.match(/^([-+]?)(\d+(?:[.,]\d+)?|[.,]\d+)(?:(?:[eE]|[×x*]10\^)\(?([-+]?\d+)\)?)?$/);
- if(!m){toast('Pas un nombre');return}const v=parseFloat(m[1]+m[2].replace(',','.')+'e'+(m[3]||0));if(!isFinite(v)){toast('Pas un nombre');return}
+ if(!m){let T;try{T=lex(String(txt).trim().replace(/^=\s*/,'').replace(/[\u00a0\u202f\u2009']/g,'').replace(/[⁰¹⁴⁵⁶⁷⁸⁹⁻⁺][⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*|[²³](?=[⁰¹²³⁴⁵⁶⁷⁸⁹])[⁰¹²³⁴⁵⁶⁷⁸⁹]*/g,q=>'^('+[...q].map(c=>SUP[c]).join('')+')'));parse(T)}catch(e){toast('Rien de calculable à coller');return}if(!T.length)return;ins(T);render();toast('Collé');return}const v=parseFloat(m[1]+m[2].replace(',','.')+'e'+(m[3]||0));if(!isFinite(v)){toast('Pas un nombre');return}
  ins(numTokens(v));render();toast('Collé')}
 async function pasteClip(){try{pasteText(await navigator.clipboard.readText())}catch(e){toast('Collage refusé par le navigateur')}}
 let lastTap=0;const lcd=document.querySelector('#v-calc .lcd');
