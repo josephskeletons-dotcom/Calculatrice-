@@ -578,7 +578,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(a){e.preventDefault();act(a)}});
 
 go(S.view in{calc:1,conv:1,eq:1,chim:1}?S.view:'calc');render();
-try{if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude/.test(location.host)){const had=!!navigator.serviceWorker.controller;let done1=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done1){done1=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{})}}catch(e){}
 }
 </script>
 </body>
