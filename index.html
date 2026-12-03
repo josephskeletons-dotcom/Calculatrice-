@@ -387,7 +387,10 @@ function pasteText(txt){let t=String(txt||'').trim().replace(/^=\s*/,'').replace
 async function pasteClip(){try{const t=await navigator.clipboard.readText();if(t){pasteText(t);return}}catch(e){}openS('shP');const f=$('pIn');f.value='';setTimeout(()=>f.focus(),50)}
 $('pIn').addEventListener('input',e=>{const v=e.target.value;if(!v)return;closeAll();pasteText(v)});
 let lastTap=0;const lcd=document.querySelector('#v-calc .lcd');
-lcd.addEventListener('pointerup',e=>{if(e.target.closest('button')||e.target.closest('#rs'))return;const now=Date.now();if(now-lastTap<320){lastTap=0;pasteClip()}else lastTap=now});
+let lastPaste=0;const dbl=()=>{const n=Date.now();if(n-lastPaste<600)return;lastPaste=n;lastTap=0;pasteClip()};
+lcd.addEventListener('click',e=>{if(e.target.closest('button')||e.target.closest('#rs'))return;const now=Date.now();if(now-lastTap<400)dbl();else lastTap=now});
+lcd.addEventListener('dblclick',e=>{if(e.target.closest('button')||e.target.closest('#rs'))return;e.preventDefault();dbl()});
+lcd.style.touchAction='manipulation';
 document.addEventListener('paste',e=>{if(S.view!=='calc'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;e.preventDefault();pasteText(e.clipboardData.getData('text'))});
 $('sAng').addEventListener('click',()=>{S.deg=!S.deg;save();if(done&&tk.length)equal();render()});
 $('sciBtn').addEventListener('click',()=>{S.sciN=S.sciN>=10?2:S.sciN+1;save();if(done){const old=fmts[fi]&&fmts[fi][0];fmts=buildFmts(S.ans);fi=Math.max(0,fmts.findIndex(f=>f[0]===old))}render()});
