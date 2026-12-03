@@ -174,7 +174,6 @@ table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-se
   <div class="grid">
    <button class="tile" data-o="const">Constantes</button>
    <button class="tile" data-o="hist">Historique</button>
-   <button class="tile" data-o="copy">Copier</button>
   </div></div>
  <div class="sheet" id="shC" hidden><header>Constantes<button class="btn" type="button" data-close>Fermer</button></header><ul id="cList"></ul></div>
  <div class="sheet" id="shV" hidden><header id="vHead">Variables<button class="btn" type="button" data-close>Fermer</button></header><ul id="vList"></ul></div>
@@ -377,6 +376,7 @@ function act(a){
  render()}
 $('v-calc').addEventListener('click',e=>{const b=e.target.closest('.k');if(!b)return;
  let a=b.dataset.a;if(shift&&b.dataset.s){a=b.dataset.s;shift=false}else if(a!=='shift'&&shift)shift=false;act(a)});
+$('rs').addEventListener('click',()=>{if(done&&!res)copyNum(S.ans)});
 $('sAng').addEventListener('click',()=>{S.deg=!S.deg;save();if(done&&tk.length)equal();render()});
 $('sciBtn').addEventListener('click',()=>{S.sciN=S.sciN>=10?2:S.sciN+1;save();if(done){const old=fmts[fi]&&fmts[fi][0];fmts=buildFmts(S.ans);fi=Math.max(0,fmts.findIndex(f=>f[0]===old))}render()});
 $('ln').addEventListener('click',e=>{const s=e.target.closest('[data-i]');if(!s)return;done=false;cur=+s.dataset.i+1;render()});
@@ -388,7 +388,6 @@ $('veil').addEventListener('click',closeAll);document.querySelectorAll('[data-cl
 function drawOptn(){}
 $('shOptn').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
  if(o==='const')openS('shC');else if(o==='hist'){drawHist();openS('shH')}
- else if(o==='copy'){copyNum(curVal());closeAll()}
 });
 $('cList').innerHTML=Object.entries(CONST).map(([k,c])=>`<li><button type="button" data-k="${k}"><span class="sy">${c[0]}</span><span>${c[3]}<br><span class="ds">${c[2]}</span></span><span class="vl">${norm(c[1])}</span></button></li>`).join('');
 $('cList').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ins(['#'+b.dataset.k]);closeAll();render()});
