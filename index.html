@@ -171,7 +171,7 @@ table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-se
    <button class="tile" data-go="eq">Équations</button>
    <button class="tile" data-go="chim">Chimie</button>
   </div></div>
- <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 6</span><button class="btn" type="button" data-close>Fermer</button></header>
+ <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 7</span><button class="btn" type="button" data-close>Fermer</button></header>
   <div class="grid">
    <button class="tile" data-o="const">Constantes</button>
    <button class="tile" data-o="hist">Historique</button>
@@ -375,7 +375,7 @@ function act(a){
  if(a==='shift'){shift=!shift;return render()}
  if(a==='ac'){tk=[];cur=0;done=false;res=null}
  else if(a==='del'){if(done){done=false;cur=tk.length}else if(cur>0){if(FM.includes(tk[cur-1]))delFrac(cur-1);else{tk.splice(cur-1,1);cur--}}res=null}
- else if(a==='frac'){if(done){tk=[];cur=0;done=false}const L=leftOp(cur);if(L>=0){const p=tk.slice(L,cur);tk.splice(L,cur-L,'F(',...p,'F|','F)');cur=L+p.length+2}else{const Rr=rightOp(cur);if(Rr>=0){const p=tk.slice(cur,Rr);tk.splice(cur,Rr-cur,'F(','F|',...p,'F)');cur+=1}else{tk.splice(cur,0,'F(','F|','F)');cur+=1}}res=null}
+ else if(a==='frac'){if(done){tk=[];cur=0;done=false}const L=leftOp(cur),R0=rightOp(cur);if(L>=0&&R0>=0){const p=tk.slice(L,cur),q=tk.slice(cur,R0);tk.splice(L,R0-L,'F(',...p,'F|',...q,'F)');cur=L+p.length+q.length+2}else if(L>=0){const p=tk.slice(L,cur);tk.splice(L,cur-L,'F(',...p,'F|','F)');cur=L+p.length+2}else{const Rr=rightOp(cur);if(Rr>=0){const p=tk.slice(cur,Rr);tk.splice(cur,Rr-cur,'F(','F|',...p,'F)');cur+=1}else{tk.splice(cur,0,'F(','F|','F)');cur+=1}}res=null}
  else if(a==='divr')ins(['÷R'])
  else if(a==='left'){if(done){done=false;cur=tk.length}else cur=cur>0?cur-1:tk.length;res=null}
  else if(a==='right'){if(done){done=false;cur=0}else cur=cur<tk.length?cur+1:0;res=null}
