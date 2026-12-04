@@ -33,6 +33,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;touch-action:man
 .pretty{font-family:"STIX Two Text",Georgia,serif;font-size:30px;line-height:1.2;padding:8px 0 2px;overflow-x:auto;white-space:nowrap;min-height:48px;display:flex;align-items:center}
 .lin{display:none;font-size:16px;color:var(--lcdsoft);white-space:nowrap;overflow-x:auto;min-height:26px;padding:2px 0}
 .lin span{padding:0 .5px}
+.mk{display:inline-block;width:0;height:1em;vertical-align:-.15em}
 .cur{display:inline-block;width:2px;height:1em;margin:0 1px;background:var(--lcdink);vertical-align:-3px;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.cur{animation:none}}
@@ -170,7 +171,7 @@ table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-se
    <button class="tile" data-go="eq">Équations</button>
    <button class="tile" data-go="chim">Chimie</button>
   </div></div>
- <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 5</span><button class="btn" type="button" data-close>Fermer</button></header>
+ <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 6</span><button class="btn" type="button" data-close>Fermer</button></header>
   <div class="grid">
    <button class="tile" data-o="const">Constantes</button>
    <button class="tile" data-o="hist">Historique</button>
@@ -219,7 +220,9 @@ const POST=['²','³','⁻¹','!'];
 const NEEDL=['+','×','÷','^','²','³','⁻¹','!'];
 const isNumT=t=>/^[0-9.]$/.test(t);
 const FM=['F(','F|','F)'];
-const isK=t=>t==='CUR'||t==='π'||t==='e'||t==='Ans'||t==='x'||t[0]==='#'||t[0]==='$';
+const isMk=t=>t==='CUR'||t[0]==='@';
+const mkH=t=>t==='CUR'?'<span class="cur"></span>':`<span class="mk" data-j="${t.slice(1)}"></span>`;
+const isK=t=>isMk(t)||t==='π'||t==='e'||t==='Ans'||t==='x'||t[0]==='#'||t[0]==='$';
 const startsAtom=t=>t!==undefined&&(isNumT(t)||t==='E'||t==='('||t==='F('||isK(t)||!!FN[t]);
 let S={deg:true,sciN:4,ans:0,hist:[],vars:{},view:'calc',dim:'temps',from:'an',to:'min',val:'1',y365:true,eqMode:'q2',eqv:{},mm:'',z:8,q:0};
 try{const o=JSON.parse(localStorage.getItem('calc-fx2')||'{}');for(const k in S)if(k in o&&typeof o[k]===typeof S[k])S[k]=o[k];
@@ -229,10 +232,11 @@ function save(){try{localStorage.setItem('calc-fx2',JSON.stringify(S))}catch(e){
 function okTok(t){return typeof t==='string'&&(/^[0-9.E+−×÷^()!πex]$/.test(t)||POST.includes(t)||t==='Ans'||!!FN[t]||(t[0]==='#'&&!!CONST[t.slice(1)])||(t[0]==='$'&&VARS.includes(t.slice(1)))||FM.includes(t)||t==='÷R')}
 
 function parse(T){let i=0;const pk=()=>T[i];
- function num(){let s='';while(i<T.length&&isNumT(T[i]))s+=T[i++];let e=null;
-  let eh='',inc=false;if(T[i]==='E'){i++;let n='',d='';while(i<T.length&&(/^[0-9]$/.test(T[i])||T[i]==='CUR'||(T[i]==='−'&&!n&&!d))){const t=T[i++];if(t==='CUR')eh+='<span class="cur"></span>';else if(t==='−'){n='-';eh+='−'}else{d+=t;eh+=t}}if(!d){inc=true;eh+='<span class="bx"></span>'}e=n+(d||'0')}
+ function nx(j){while(isMk(T[j]??''))j++;return T[j]??''}
+ function num(){let s='',mh='';while(i<T.length){const t=T[i];if(isNumT(t)){s+=t;mh+=t==='.'?',':t;i++}else if(isMk(t)&&(isNumT(nx(i))||nx(i)==='E')){mh+=mkH(t);i++}else break}let e=null;
+  let eh='',inc=false;if(T[i]==='E'){i++;let n='',d='';while(i<T.length){const t=T[i];if(/^[0-9]$/.test(t)){d+=t;eh+=t;i++}else if(t==='−'&&!n&&!d){n='-';eh+='−';i++}else if(isMk(t)&&(!d||/^[0-9]$/.test(nx(i)))){eh+=mkH(t);i++}else break}if(!d){inc=true;eh+='<span class="bx"></span>'}e=n+(d||'0')}
   if((s.match(/\./g)||[]).length>1||s==='.')throw 0;if(s===''&&e===null)throw 0;
-  return{t:'num',s,e,eh,inc,v:parseFloat((s||'1')+'e'+(e||0))}}
+  return{t:'num',s,mh,e,eh,inc,v:parseFloat((s||'1')+'e'+(e||0))}}
  function atom(){const t=pk();if(t===undefined)throw 0;
   if(isNumT(t)||t==='E')return num();
   if(t==='('){i++;const a=expr();if(pk()===')')i++;return{t:'par',a}}
@@ -289,14 +293,14 @@ function evalText(str){try{return clean(ev(parse(lex(str))))}catch(e){return NaN
 const st=n=>n.t==='par'?n.a:n;
 const wrap=n=>(n.t==='bin'||n.t==='neg'||n.t==='pow'||n.t==='frac')?`(${P(n)})`:P(n);
 const sx=s=>String(s).replace('-','−');
-function kLab(k){if(k==='CUR')return'<span class="cur"></span>';if(k==='Ans'||k==='π')return k;if(k==='e')return'<i>e</i>';if(k==='x')return'<i>x</i>';if(k[0]==='$')return`<i>${k.slice(1)}</i>`;return`<i>${CONST[k.slice(1)][0]}</i>`}
+function kLab(k){if(isMk(k))return mkH(k);if(k==='Ans'||k==='π')return k;if(k==='e')return'<i>e</i>';if(k==='x')return'<i>x</i>';if(k[0]==='$')return`<i>${k.slice(1)}</i>`;return`<i>${CONST[k.slice(1)][0]}</i>`}
 function P(n){switch(n.t){
- case'num':{const m=n.s.replace('.',',');if(n.e===null)return m;return(m?m+'<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>':'')+`10<sup>${n.eh}</sup>`}
+ case'num':{const m=n.mh;if(n.e===null)return m;return(n.s?m+'<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>':'')+`10<sup>${n.eh}</sup>`}
  case'box':return'<span class="bx"></span>';
  case'frac':return fr(P(st(n.a)),P(st(n.b)));
  case'k':return kLab(n.k);case'par':return`(${P(n.a)})`;case'neg':return'−'+P(n.a);
  case'bin':if(n.op==='÷')return`<span class="fr"><span>${P(st(n.a))}</span><span>${P(st(n.b))}</span></span>`;
-  if(n.op==='·')return P(n.a)+(n.a.k==='CUR'||n.b.k==='CUR'?'':'&thinsp;')+P(n.b);return P(n.a)+`<span class="op">${n.op}</span>`+P(n.b);
+  if(n.op==='·')return P(n.a)+(isMk(n.a.k||'')||isMk(n.b.k||'')?'':'&thinsp;')+P(n.b);return P(n.a)+`<span class="op">${n.op}</span>`+P(n.b);
  case'pow':return wrap(n.a)+`<sup>${P(st(n.b))}</sup>`;
  case'post':return n.op==='!'?wrap(n.a)+'!':wrap(n.a)+`<sup>${n.op==='²'?2:n.op==='³'?3:'−1'}</sup>`;
  case'fn':{const a=st(n.a);if(n.f==='sqrt')return`<span class="rad"><span>√</span><span class="rb">${P(a)}</span></span>`;
@@ -342,8 +346,8 @@ $('up').innerHTML=UP.map(keyHTML).join('');$('lo').innerHTML=LO.map(keyHTML).joi
 let tk=[],cur=0,done=false,shift=false,res=null,fmts=[],fi=0,varMode='ins';
 function render(){document.body.classList.toggle('shon',shift);
  $('sSh').className=shift?'on':'';$('sciBtn').textContent='Sci '+S.sciN;$('sAng').textContent=S.deg?'D':'R';
- const T2=done?tk:[...tk.slice(0,cur),'CUR',...tk.slice(cur)];let pre='',rest=[];for(let c=T2.length;c>=0;c--){try{pre=c?P(parse(T2.slice(0,c))):'';rest=T2.slice(c);break}catch(e){}}
- $('pr').innerHTML='<span>'+pre+(rest.length?`<span style="opacity:.7">${rest.map(t=>t==='CUR'?'<span class="cur"></span>':linTok(t)).join('')}</span>`:'')+'</span>';
+ const T2=[];for(let j=0;j<=tk.length;j++){if(j===cur&&!done)T2.push('CUR');T2.push('@'+j);if(j<tk.length)T2.push(tk[j])}let pre='',rest=[];for(let c=T2.length;c>=0;c--){try{pre=c?P(parse(T2.slice(0,c))):'';rest=T2.slice(c);break}catch(e){}}
+ $('pr').innerHTML='<span>'+pre+(rest.length?`<span style="opacity:.7">${rest.map(t=>isMk(t)?mkH(t):linTok(t)).join('')}</span>`:'')+'</span>';
  let L='';for(let j=0;j<=tk.length;j++){if(j===cur&&!done)L+='<span class="cur"></span>';if(j<tk.length)L+=`<span data-i="${j}">${linTok(tk[j])}</span>`}$('ln').innerHTML=L;
  const r=$('rs');r.className='res';$('sFmt').textContent='';
  if(res&&res.err){r.className='res err';r.textContent=res.err}
@@ -357,6 +361,12 @@ function equal(){if(!tk.length)return;try{const tr=parse(tk),v=clean(ev(tr));S.a
   if(tr.t==='bin'&&tr.op==='÷R'){const a=ev(tr.a),b=ev(tr.b);fmts=[['÷R',`${norm(v)}<span style="font-size:.55em;margin:0 .4em">R =</span>${norm(clean(a-v*b))}`]]}res=null;done=true;
   S.hist.unshift({t:tk.slice(),v});S.hist=S.hist.slice(0,40);save()}
  catch(e){res={err:e instanceof MathErr?'Erreur math':'Erreur de syntaxe'};done=false}}
+const isOpT=t=>t.endsWith('('),isClT=t=>t===')'||t==='F)',isNumP=(a,b)=>isNumT(a)||a==='E'||(a==='−'&&b==='E');
+function leftOp(i){if(i>0&&isClT(tk[i-1])){let d=0;for(let k=i-1;k>=0;k--){if(isClT(tk[k]))d++;else if(isOpT(tk[k])&&--d===0)return k}return -1}
+ if(i>0&&isK(tk[i-1]))return i-1;let j=i;while(j>0&&isNumP(tk[j-1],tk[j-2]))j--;return j<i?j:-1}
+function rightOp(i){if(i<tk.length&&isOpT(tk[i])){let d=0;for(let k=i;k<tk.length;k++){if(isOpT(tk[k]))d++;else if(isClT(tk[k])&&--d===0)return k+1}return tk.length}
+ if(i<tk.length&&isK(tk[i]))return i+1;let j=i;while(j<tk.length&&isNumP(tk[j],tk[j-1]))j++;return j>i?j:-1}
+$('pr').addEventListener('click',e=>{const ms=[...$('pr').querySelectorAll('.mk')];let best=null,bd=1e9;for(const m of ms){const r=m.getBoundingClientRect();const d=Math.abs(e.clientX-r.left)+1.5*Math.abs(e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=m}}if(best){done=false;res=null;cur=+best.dataset.j;render()}});
 function delFrac(j){const st2=[];let rec=null;for(let i=0;i<tk.length;i++){if(tk[i]==='F(')st2.push({s:i});else if(tk[i]==='F|'&&st2.length)st2[st2.length-1].m=i;else if(tk[i]==='F)'&&st2.length){const r=st2.pop();r.e=i;if([r.s,r.m,r.e].includes(j))rec=r}}
  if(!rec){tk.splice(j,1);cur=j;return}const num=tk.slice(rec.s+1,rec.m),den=tk.slice(rec.m+1,rec.e);
  const rep=den.length?['(',...num,')','÷','(',...den,')']:num;tk.splice(rec.s,rec.e-rec.s+1,...rep);cur=rec.s+rep.length}
@@ -365,7 +375,7 @@ function act(a){
  if(a==='shift'){shift=!shift;return render()}
  if(a==='ac'){tk=[];cur=0;done=false;res=null}
  else if(a==='del'){if(done){done=false;cur=tk.length}else if(cur>0){if(FM.includes(tk[cur-1]))delFrac(cur-1);else{tk.splice(cur-1,1);cur--}}res=null}
- else if(a==='frac'){ins(['F(','F|','F)']);cur-=2}
+ else if(a==='frac'){if(done){tk=[];cur=0;done=false}const L=leftOp(cur);if(L>=0){const p=tk.slice(L,cur);tk.splice(L,cur-L,'F(',...p,'F|','F)');cur=L+p.length+2}else{const Rr=rightOp(cur);if(Rr>=0){const p=tk.slice(cur,Rr);tk.splice(cur,Rr-cur,'F(','F|',...p,'F)');cur+=1}else{tk.splice(cur,0,'F(','F|','F)');cur+=1}}res=null}
  else if(a==='divr')ins(['÷R'])
  else if(a==='left'){if(done){done=false;cur=tk.length}else cur=cur>0?cur-1:tk.length;res=null}
  else if(a==='right'){if(done){done=false;cur=0}else cur=cur<tk.length?cur+1:0;res=null}
