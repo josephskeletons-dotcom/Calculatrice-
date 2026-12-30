@@ -171,7 +171,7 @@ table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-se
    <button class="tile" data-go="eq">Équations</button>
    <button class="tile" data-go="chim">Chimie</button>
   </div></div>
- <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 8</span><button class="btn" type="button" data-close>Fermer</button></header>
+ <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 9</span><button class="btn" type="button" data-close>Fermer</button></header>
   <div class="grid">
    <button class="tile" data-o="const">Constantes</button>
    <button class="tile" data-o="hist">Historique</button>
@@ -345,7 +345,14 @@ const LO=[['7','7'],['8','8'],['9','9'],['DEL','del','','','acc'],['AC','ac','',
 const keyHTML=d=>`<button type="button" class="k ${d[4]||''}" data-a="${d[1]}" data-s="${d[3]||''}">${d[2]?`<span class="sl">${d[2]}</span>`:''}${d[0]}</button>`;
 $('up').innerHTML=UP.map(keyHTML).join('');$('lo').innerHTML=LO.map(keyHTML).join('');
 let tk=[],cur=0,done=false,shift=false,res=null,fmts=[],fi=0,varMode='ins';
-function render(){document.body.classList.toggle('shon',shift);
+function balance(){const st=[0],put=j=>{tk.splice(j,0,')');if(j<cur)cur++};
+ for(let i=0;i<tk.length;i++){const t=tk[i];
+  if(t==='F(')st.push(0);
+  else if(t==='F|'||t==='F)'){for(;st[st.length-1]>0;st[st.length-1]--)put(i++);if(t==='F)'&&st.length>1)st.pop()}
+  else if(isOpT(t))st[st.length-1]++;
+  else if(t===')'){if(st[st.length-1]>0)st[st.length-1]--;else{tk.splice(i,1);if(i<cur)cur--;i--}}}
+ while(st[0]-->0)put(tk.length)}
+function render(){balance();document.body.classList.toggle('shon',shift);
  $('sSh').className=shift?'on':'';$('sciBtn').textContent='Sci '+S.sciN;$('sAng').textContent=S.deg?'D':'R';
  const T2=[];for(let j=0;j<=tk.length;j++){if(j===cur&&!done)T2.push('CUR');T2.push('@'+j);if(j<tk.length)T2.push(tk[j])}let pre='',rest=[];for(let c=T2.length;c>=0;c--){try{pre=c?P(parse(T2.slice(0,c))):'';rest=T2.slice(c);break}catch(e){}}
  $('pr').innerHTML='<span>'+pre+(rest.length?`<span style="opacity:.7">${rest.map(t=>isMk(t)?mkH(t):linTok(t)).join('')}</span>`:'')+'</span>';
@@ -377,6 +384,7 @@ function act(a){
  if(a==='ac'){tk=[];cur=0;done=false;res=null}
  else if(a==='del'){if(done){done=false;cur=tk.length}else if(cur>0){if(FM.includes(tk[cur-1]))delFrac(cur-1);else{tk.splice(cur-1,1);cur--}}res=null}
  else if(a==='frac'){if(done){tk=[];cur=0;done=false}const L=leftOp(cur),R0=rightOp(cur);if(L>=0&&R0>=0){const p=tk.slice(L,cur),q=tk.slice(cur,R0);tk.splice(L,R0-L,'F(',...p,'F|',...q,'F)');cur=L+p.length+q.length+2}else if(L>=0){const p=tk.slice(L,cur);tk.splice(L,cur-L,'F(',...p,'F|','F)');cur=L+p.length+2}else{const Rr=rightOp(cur);if(Rr>=0){const p=tk.slice(cur,Rr);tk.splice(cur,Rr-cur,'F(','F|',...p,'F)');cur+=1}else{tk.splice(cur,0,'F(','F|','F)');cur+=1}}res=null}
+ else if(a===')'&&!done&&tk[cur]===')'){cur++;res=null}
  else if(a==='divr')ins(['÷R'])
  else if(a==='left'){if(done){done=false;cur=tk.length}else cur=cur>0?cur-1:tk.length;res=null}
  else if(a==='right'){if(done){done=false;cur=0}else cur=cur<tk.length?cur+1:0;res=null}
