@@ -42,6 +42,10 @@ input,select,textarea{-webkit-user-select:text;user-select:text;touch-action:man
 sup{font-size:.62em;vertical-align:.7em;line-height:0}sub{font-size:.62em;line-height:0}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.92em}
 .fr>span{padding:0 3px;line-height:1.15}.fr>span+span{border-top:1.5px solid currentColor}
+.pa{display:inline-block;position:relative;padding:0 .3em}.pa>svg{position:absolute;top:0;left:.03em;width:.26em;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}.pa>svg+svg{left:auto;right:.03em;transform:scaleX(-1)}
+.pw{display:inline-flex}.pw>sup{line-height:1.1;align-self:flex-start}
+.rt{display:inline-block;position:relative;padding-left:.55em}.rt>svg{position:absolute;left:0;top:0;width:.55em;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}.rt>.rb{display:inline-block;border-top:1.5px solid currentColor;padding:0 2px}.rt>.ri{position:absolute;left:0;top:.5em;font-size:.55em;line-height:1}
+.av{display:inline-block;border:solid currentColor;border-width:0 1.5px;padding:0 3px;margin:0 2px}
 .rad{display:inline-flex;align-items:stretch}.rad>.rb{border-top:1.5px solid currentColor;padding:0 2px;margin-top:3px}.rad>.ri{font-size:.55em;margin-right:-5px;align-self:flex-start}
 .op{margin:0 4px}
 .fk{display:inline-flex;flex-direction:column;align-items:center;gap:5px;vertical-align:middle;position:relative}.fk b{display:block;width:13px;height:10px;border:1.6px solid currentColor;border-radius:2px}.fk::after{content:'';position:absolute;left:-3px;right:-3px;top:50%;border-top:1.6px solid currentColor}
@@ -171,7 +175,7 @@ table.br{width:100%;border-collapse:collapse;font:15px Figtree,system-ui,sans-se
    <button class="tile" data-go="eq">Équations</button>
    <button class="tile" data-go="chim">Chimie</button>
   </div></div>
- <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 9</span><button class="btn" type="button" data-close>Fermer</button></header>
+ <div class="sheet" id="shOptn" hidden><header>OPTN<span style="font-size:12px;color:var(--soft);font-weight:500;margin-left:8px">version 10</span><button class="btn" type="button" data-close>Fermer</button></header>
   <div class="grid">
    <button class="tile" data-o="const">Constantes</button>
    <button class="tile" data-o="hist">Historique</button>
@@ -246,9 +250,11 @@ function parse(T){let i=0;const pk=()=>T[i];
   if(isK(t)){i++;return{t:'k',k:t}}
   throw 0}
  function slot(end){return pk()===end||pk()===undefined?{t:'box'}:expr()}
- function post(){let a=atom();while(POST.includes(pk()))a={t:'post',op:T[i++],a};return a}
- function pow(){const b=post();if(pk()==='^'){i++;return{t:'pow',a:b,b:unary()}}return b}
- function unary(){if(pk()==='−'){i++;return{t:'neg',a:unary()}}if(pk()==='+'){i++;return unary()}return pow()}
+ function hold(a){let j=i,h='';while(isMk(T[j]??''))h+=mkH(T[j++]);if(j>i&&(T[j]==='^'||POST.includes(T[j]))){i=j;return{t:'mkd',a,h}}return a}
+ function post(){let a=hold(atom());while(POST.includes(pk()))a=hold({t:'post',op:T[i++],a});return a}
+ function pow(){const b=post();if(pk()==='^'){i++;return{t:'pow',a:b,b:lead()}}return b}
+ function lead(){let j=i,h='';while(isMk(T[j]??''))h+=mkH(T[j++]);const t=T[j];if(j>i&&(t==='−'||t==='+'||startsAtom(t))){i=j;return{t:'led',h,a:unary()}}return unary()}
+ function unary(){if(pk()==='−'){i++;return{t:'neg',a:lead()}}if(pk()==='+'){i++;return lead()}return pow()}
  function imp(){let a=unary();while(startsAtom(pk()))a={t:'bin',op:'·',a,b:pow()};return a}
  function term(){let a=imp();while(pk()==='×'||pk()==='÷'||pk()==='÷R'){const op=T[i++];a={t:'bin',op,a,b:imp()}}return a}
  function expr(){let a=term();while(pk()==='+'||pk()==='−'){const op=T[i++];a={t:'bin',op,a,b:term()}}return a}
@@ -292,22 +298,28 @@ function lex(str){const s=str.replace(/\s+/g,'');const T=[];let i=0;
 function evalText(str){try{return clean(ev(parse(lex(str))))}catch(e){return NaN}}
 
 const st=n=>n.t==='par'?n.a:n;
-const wrap=n=>(n.t==='bin'||n.t==='neg'||n.t==='pow'||n.t==='frac')?`(${P(n)})`:P(n);
+const tall=h=>h.includes('class="fr"');
+const PSV='<svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M9 2Q-5 50 9 98"/></svg>';
+const pa=h=>tall(h)?`<span class="pa">${PSV}${PSV}${h}</span>`:`(${h})`;
+const RSV='<svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 62L2.5 57L5.5 98L10 1"/></svg>';
+const rad=(h,k)=>tall(h)?`<span class="rt">${RSV}${k}<span class="rb">${h}</span></span>`:`<span class="rad">${k}<span>√</span><span class="rb">${h}</span></span>`;
+const up=(h,e)=>tall(h)?`<span class="pw"><span>${h}</span><sup>${e}</sup></span>`:`${h}<sup>${e}</sup>`;
+const wrap=n=>n.t==='mkd'?wrap(n.a)+n.h:(n.t==='bin'||n.t==='neg'||n.t==='pow'||n.t==='frac')?pa(P(n)):P(n);
 const sx=s=>String(s).replace('-','−');
 function kLab(k){if(isMk(k))return mkH(k);if(k==='Ans'||k==='π')return k;if(k==='e')return'<i>e</i>';if(k==='x')return'<i>x</i>';if(k[0]==='$')return`<i>${k.slice(1)}</i>`;return`<i>${CONST[k.slice(1)][0]}</i>`}
 function P(n){switch(n.t){
  case'num':{const m=n.mh;if(n.e===null)return m;return(n.s?m+'<span class="xe"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.6 .6L9.4 9.4M9.4 .6L.6 9.4"/></svg></span>':'')+`10<sup>${n.eh}</sup>`}
  case'box':return'<span class="bx"></span>';
  case'frac':return fr(P(st(n.a)),P(st(n.b)));
- case'k':return kLab(n.k);case'par':return`(${P(n.a)})`;case'neg':return'−'+P(n.a);
+ case'k':return kLab(n.k);case'mkd':return P(n.a)+n.h;case'led':return n.h+P(n.a);case'par':return pa(P(n.a));case'neg':return'−'+P(n.a);
  case'bin':if(n.op==='÷')return`<span class="fr"><span>${P(st(n.a))}</span><span>${P(st(n.b))}</span></span>`;
   if(n.op==='·')return P(n.a)+(isMk(n.a.k||'')||isMk(n.b.k||'')?'':'&thinsp;')+P(n.b);return P(n.a)+`<span class="op">${n.op}</span>`+P(n.b);
- case'pow':return wrap(n.a)+`<sup>${P(st(n.b))}</sup>`;
- case'post':return n.op==='!'?wrap(n.a)+'!':wrap(n.a)+`<sup>${n.op==='²'?2:n.op==='³'?3:'−1'}</sup>`;
- case'fn':{const a=st(n.a);if(n.f==='sqrt')return`<span class="rad"><span>√</span><span class="rb">${P(a)}</span></span>`;
-  if(n.f==='cbrt')return`<span class="rad"><span class="ri">3</span><span>√</span><span class="rb">${P(a)}</span></span>`;
-  if(n.f==='p10')return`10<sup>${P(a)}</sup>`;if(n.f==='exp')return`<i>e</i><sup>${P(a)}</sup>`;if(n.f==='abs')return`|${P(a)}|`;
-  return`${FNAME[n.f]}(${P(a)})`}}}
+ case'pow':return up(wrap(n.a),P(st(n.b)));
+ case'post':return n.op==='!'?wrap(n.a)+'!':up(wrap(n.a),n.op==='²'?2:n.op==='³'?3:'−1');
+ case'fn':{const a=st(n.a);if(n.f==='sqrt')return rad(P(a),'');
+  if(n.f==='cbrt')return rad(P(a),'<span class="ri">3</span>');
+  if(n.f==='p10')return`10<sup>${P(a)}</sup>`;if(n.f==='exp')return`<i>e</i><sup>${P(a)}</sup>`;if(n.f==='abs'){const h=P(a);return tall(h)?`<span class="av">${h}</span>`:`|${h}|`};
+  return FNAME[n.f]+pa(P(a))}}}
 function linTok(t){if(t==='.')return',';if(t==='F(')return'⟦';if(t==='F|')return'⁄';if(t==='F)')return'⟧';if(t==='E')return'ᴇ';if(t[0]==='#')return CONST[t.slice(1)][0].replace(/<\/?sub>/g,'');if(t[0]==='$')return t.slice(1);
  if(t==='asin(')return'sin⁻¹(';if(t==='acos(')return'cos⁻¹(';if(t==='atan(')return'tan⁻¹(';return t}
 const cm=s=>s.replace('.',',').replace(/^-/,'−');
